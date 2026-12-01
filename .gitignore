@@ -1,0 +1,13 @@
+# Sistema operacional e editores
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Dependências e artefatos locais Cloudflare / Node
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
