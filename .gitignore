@@ -5,9 +5,21 @@ Desktop.ini
 .vscode/
 .idea/
 
-# Dependências e artefatos locais Cloudflare / Node
+# Dependências, segredos e artefatos locais Cloudflare / Firebase / Node
 node_modules/
 .wrangler/
+.firebase/
 .dev.vars
 .env
 .env.*
+*.pem
+*.key
+*.p12
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+
+# Previews e exportações locais de carrossel Instagram
+carousel.html
+slides-exportados/

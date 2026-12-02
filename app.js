@@ -8,6 +8,14 @@ const STUDIO_CONFIG = {
   STUDIO_NAME: 'Pet Villa',
 };
 
+// Ativa a folha do Google Fonts carregada como media="print" sem exigir inline JS na tag <link>
+if (typeof document !== 'undefined') {
+  const gfLink = document.getElementById('google-fonts-stylesheet');
+  if (gfLink && gfLink.media === 'print') {
+    gfLink.media = 'all';
+  }
+}
+
 /**
  * Parâmetros Ajustáveis do Smooth Scroll (Lenis)
  * - wrapperSelector: contêiner raiz de rolagem ('html' -> viewport principal)
@@ -178,8 +186,12 @@ const SERVICES_CATALOG = [
 
 const state = {
   selectedPorte: 'P',
-  selectedServices: new Set(['banho', 'tosa-higienica']),
-  displayedTotal: 95,
+  selectedServices: new Set(),
+  taxiAddress: '',
+  taxiReference: '',
+  pixEnabled: true,
+  pixPercent: 30,
+  displayedTotal: 0,
   inSimulatorZone: false,
   summaryCtaInView: false,
   footerInView: false,
@@ -191,6 +203,31 @@ let numberAnimFrame = null;
 
 function formatBRL(value) {
   return `R$ ${value}`;
+}
+
+function formatExactBRL(value) {
+  if (window.PetVillaDB?.formatMoneyBR) {
+    return window.PetVillaDB.formatMoneyBR(value);
+  }
+  const num = Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+  return `R$ ${(Number.isFinite(num) ? num : 0).toFixed(2).replace('.', ',')}`;
+}
+
+function getPixSplitForTotal(totalValue) {
+  if (window.PetVillaDB?.calculatePixSplit) {
+    return window.PetVillaDB.calculatePixSplit(totalValue, state.pixPercent);
+  }
+  const pct = Math.min(100, Math.max(5, Math.round(Number(state.pixPercent) || 30)));
+  const total = Math.round((Number(totalValue) + Number.EPSILON) * 100) / 100;
+  const sinal = Math.round((total * (pct / 100) + Number.EPSILON) * 100) / 100;
+  const restante = Math.max(0, Math.round((total - sinal + Number.EPSILON) * 100) / 100);
+  return {
+    percentual: pct,
+    restantePercentual: Math.max(0, 100 - pct),
+    valorTotal: total,
+    valorSinal: sinal,
+    valorRestante: restante,
+  };
 }
 
 function formatDurationLabel(totalMinutes) {
@@ -334,7 +371,7 @@ function mountServicesGrid() {
       >
         <div class="service-card__top">
           <span class="service-card__num">${svc.num}</span>
-          <span class="service-card__toggle" aria-hidden="true">${isSelected ? '✓' : '+'}</span>
+          <span class="service-card__toggle" aria-hidden="true">${isSelected ? '✓ Adicionado' : '+ Adicionar'}</span>
         </div>
 
         <div>
@@ -371,7 +408,7 @@ function syncServicesGridState(toggledId = null) {
     btn.classList.toggle('is-selected', isSelected);
     btn.setAttribute('aria-pressed', String(isSelected));
     if (toggleEl) {
-      toggleEl.textContent = isSelected ? '✓' : '+';
+      toggleEl.textContent = isSelected ? '✓ Adicionado' : '+ Adicionar';
       if (id === toggledId) {
         toggleEl.classList.remove('is-popping');
         void toggleEl.offsetWidth;
@@ -391,14 +428,14 @@ function syncMobileBarVisibility() {
 
   const hasSelection = state.selectedServices.size > 0;
   const shouldShow =
-    hasSelection &&
     state.inSimulatorZone &&
     !state.summaryCtaInView &&
     !state.footerInView;
 
+  mobileBarEl.classList.toggle('is-empty', !hasSelection);
   mobileBarEl.classList.toggle('is-hidden', !shouldShow);
   if (document.body && document.body.classList) {
-    document.body.classList.toggle('has-mobile-bar', hasSelection);
+    document.body.classList.toggle('has-mobile-bar', shouldShow);
   }
 }
 
@@ -417,7 +454,7 @@ function initMobileBarObserver() {
     if (window.innerWidth > 767) return;
 
     const rect = simSection.getBoundingClientRect();
-    const nextInZone = rect.top < window.innerHeight * 0.72;
+    const nextInZone = rect.top < window.innerHeight * 0.68 && rect.bottom > 180;
     if (nextInZone !== state.inSimulatorZone) {
       state.inSimulatorZone = nextInZone;
       syncMobileBarVisibility();
@@ -483,25 +520,54 @@ function updateSummary(animatePrice = true) {
   const itemsListEl = document.getElementById('summary-items-list');
   const emptyStateEl = document.getElementById('summary-empty-state');
   const summaryCtaEl = document.getElementById('summary-whatsapp-cta');
+  const summaryCtaLabelEl = document.getElementById('summary-cta-label');
+  const countBadgeEl = document.getElementById('services-count-badge');
+  const clearBtnEl = document.getElementById('services-clear-btn');
 
   const mobileMetaEl = document.getElementById('mobile-summary-meta');
+  const mobileTotalEl = document.getElementById('mobile-summary-total');
   const mobileCtaEl = document.getElementById('mobile-whatsapp-cta');
 
   if (porteLabelEl) {
     porteLabelEl.textContent = `Estimativa para porte ${porteObj.label} (${porteObj.weightRange})`;
   }
 
-  if (animatePrice) {
-    animateTotalDisplay(totalValue);
-  } else {
-    state.displayedTotal = totalValue;
-    const totalValueEl = document.getElementById('summary-total-value');
-    const mobileTotalEl = document.getElementById('mobile-summary-total');
-    if (totalValueEl) totalValueEl.textContent = formatBRL(totalValue);
-    if (mobileTotalEl) mobileTotalEl.textContent = `Total: ${formatBRL(totalValue)}`;
+  const hasSelection = chosenServices.length > 0;
+  const hasGroomingService = chosenServices.some((svc) => svc.id !== 'taxi-pet');
+  const canProceedToSchedule = hasSelection && hasGroomingService;
+
+  if (countBadgeEl) {
+    countBadgeEl.textContent = hasSelection
+      ? `${chosenServices.length} ${chosenServices.length === 1 ? 'selecionado' : 'selecionados'}`
+      : 'Nenhum selecionado';
+    countBadgeEl.classList.toggle('is-active', hasSelection);
   }
 
-  const hasSelection = chosenServices.length > 0;
+  if (clearBtnEl) {
+    clearBtnEl.hidden = !hasSelection;
+  }
+
+  if (hasSelection) {
+    if (animatePrice) {
+      animateTotalDisplay(totalValue);
+    } else {
+      state.displayedTotal = totalValue;
+      const totalValueEl = document.getElementById('summary-total-value');
+      if (totalValueEl) totalValueEl.textContent = formatBRL(totalValue);
+      if (mobileTotalEl) mobileTotalEl.textContent = `Total: ${formatBRL(totalValue)}`;
+    }
+  } else {
+    if (numberAnimFrame) {
+      cancelAnimationFrame(numberAnimFrame);
+      numberAnimFrame = null;
+    }
+    state.displayedTotal = 0;
+    const totalValueEl = document.getElementById('summary-total-value');
+    if (totalValueEl) {
+      totalValueEl.classList.remove('is-ticking');
+      totalValueEl.textContent = 'R$ 0';
+    }
+  }
 
   if (durationEl) {
     durationEl.textContent = formatDurationLabel(totalMinutes);
@@ -510,25 +576,65 @@ function updateSummary(animatePrice = true) {
 
   syncMobileBarVisibility();
 
+  const pixBoxEl = document.getElementById('summary-pix-breakdown');
+  const pixTotalEl = document.getElementById('summary-pix-total');
+  const pixSignalLabelEl = document.getElementById('summary-pix-signal-label');
+  const pixSignalEl = document.getElementById('summary-pix-signal');
+  const pixRestLabelEl = document.getElementById('summary-pix-rest-label');
+  const pixRestEl = document.getElementById('summary-pix-rest');
+
   if (!hasSelection) {
     if (itemsListEl) itemsListEl.innerHTML = '';
     if (emptyStateEl) emptyStateEl.hidden = false;
+    if (pixBoxEl) pixBoxEl.hidden = true;
 
+    if (summaryCtaLabelEl) {
+      summaryCtaLabelEl.textContent = 'Escolha pelo menos 1 serviço';
+    }
     if (summaryCtaEl) {
       summaryCtaEl.classList.add('is-disabled');
       summaryCtaEl.setAttribute('aria-disabled', 'true');
-      summaryCtaEl.removeAttribute('href');
+      summaryCtaEl.disabled = true;
     }
 
+    if (mobileMetaEl) {
+      mobileMetaEl.textContent = `Porte ${porteObj.label} · Monte seu pacote`;
+    }
+    if (mobileTotalEl) {
+      mobileTotalEl.classList.remove('is-ticking');
+      mobileTotalEl.textContent = 'Toque nos cards acima ✦';
+    }
     if (mobileCtaEl) {
       mobileCtaEl.classList.add('is-disabled');
       mobileCtaEl.setAttribute('aria-disabled', 'true');
-      mobileCtaEl.removeAttribute('href');
+      mobileCtaEl.disabled = true;
     }
     return;
   }
 
   if (emptyStateEl) emptyStateEl.hidden = true;
+
+  const pixSplit = getPixSplitForTotal(totalValue);
+  if (pixBoxEl) {
+    pixBoxEl.hidden = !state.pixEnabled;
+    if (state.pixEnabled) {
+      if (pixTotalEl) pixTotalEl.textContent = formatExactBRL(pixSplit.valorTotal);
+      if (pixSignalLabelEl) {
+        pixSignalLabelEl.textContent = `💠 Sinal de ${pixSplit.percentual}% agora`;
+      }
+      if (pixSignalEl) pixSignalEl.textContent = formatExactBRL(pixSplit.valorSinal);
+      if (pixRestLabelEl) {
+        pixRestLabelEl.textContent = `Restante na retirada (${pixSplit.restantePercentual}%)`;
+      }
+      if (pixRestEl) pixRestEl.textContent = formatExactBRL(pixSplit.valorRestante);
+    }
+  }
+
+  if (summaryCtaLabelEl) {
+    summaryCtaLabelEl.textContent = canProceedToSchedule
+      ? 'Escolher data e horário'
+      : 'Adicione também o banho ou tosa';
+  }
 
   if (itemsListEl) {
     itemsListEl.innerHTML = chosenServices
@@ -539,20 +645,31 @@ function updateSummary(animatePrice = true) {
             <span class="summary-item__check" aria-hidden="true">✓</span>
             ${svc.title}
           </span>
-          <strong>${formatBRL(svc.prices[porteObj.id])}</strong>
+          <span class="summary-item__right">
+            <strong>${formatBRL(svc.prices[porteObj.id])}</strong>
+            <button
+              type="button"
+              class="summary-item__remove"
+              data-remove-service="${svc.id}"
+              aria-label="Remover ${svc.title}"
+              title="Remover serviço"
+            >✕</button>
+          </span>
         </li>
       `
       )
       .join('');
   }
 
-  const waMessage = buildPackageMessage(porteObj, chosenServices, totalValue);
-  const waUrl = buildWhatsAppUrl(waMessage);
-
   if (summaryCtaEl) {
-    summaryCtaEl.classList.remove('is-disabled');
-    summaryCtaEl.removeAttribute('aria-disabled');
-    summaryCtaEl.href = waUrl;
+    summaryCtaEl.classList.toggle('is-disabled', !canProceedToSchedule);
+    if (canProceedToSchedule) {
+      summaryCtaEl.removeAttribute('aria-disabled');
+      summaryCtaEl.disabled = false;
+    } else {
+      summaryCtaEl.setAttribute('aria-disabled', 'true');
+      summaryCtaEl.disabled = true;
+    }
   }
 
   const countLabel =
@@ -561,15 +678,67 @@ function updateSummary(animatePrice = true) {
       : `${chosenServices.length} serviços`;
 
   if (mobileMetaEl) {
-    mobileMetaEl.textContent = `Porte ${porteObj.id} · ${countLabel}`;
+    mobileMetaEl.textContent = !canProceedToSchedule
+      ? 'Táxi Pet · Falta escolher o banho/tosa'
+      : state.pixEnabled
+        ? `Porte ${porteObj.id} · Sinal ${pixSplit.percentual}%: ${formatExactBRL(pixSplit.valorSinal)}`
+        : `Porte ${porteObj.id} · ${countLabel}`;
   }
 
   if (mobileCtaEl) {
-    mobileCtaEl.classList.remove('is-disabled');
-    mobileCtaEl.removeAttribute('aria-disabled');
-    mobileCtaEl.href = waUrl;
+    mobileCtaEl.classList.toggle('is-disabled', !canProceedToSchedule);
+    if (canProceedToSchedule) {
+      mobileCtaEl.removeAttribute('aria-disabled');
+      mobileCtaEl.disabled = false;
+    } else {
+      mobileCtaEl.setAttribute('aria-disabled', 'true');
+      mobileCtaEl.disabled = true;
+    }
   }
 }
+
+window.__petVillaSimulator = {
+  getSelectionSnapshot() {
+    const porteObj = PORTE_OPTIONS[state.selectedPorte];
+    const chosenServices = SERVICES_CATALOG.filter((svc) =>
+      state.selectedServices.has(svc.id)
+    );
+    let totalValue = 0;
+    let totalMinutes = 0;
+    chosenServices.forEach((svc) => {
+      totalValue += svc.prices[porteObj.id];
+      totalMinutes += svc.minutes[porteObj.id];
+    });
+    const temTaxiPet = state.selectedServices.has('taxi-pet');
+    const pixSplit = getPixSplitForTotal(totalValue);
+    return {
+      porte: porteObj.id,
+      porteLabel: porteObj.label,
+      weightRange: porteObj.weightRange,
+      servicos: chosenServices.map((svc) => ({
+        id: svc.id,
+        titulo: svc.title,
+        preco: svc.prices[porteObj.id],
+      })),
+      temTaxiPet,
+      enderecoTaxi: state.taxiAddress,
+      referenciaTaxi: state.taxiReference,
+      totalValue,
+      sinalAtivo: state.pixEnabled,
+      sinalPercentual: pixSplit.percentual,
+      valorSinal: pixSplit.valorSinal,
+      valorRestante: pixSplit.valorRestante,
+      totalMinutes,
+      durationLabel: formatDurationLabel(totalMinutes),
+      studioName: STUDIO_CONFIG.STUDIO_NAME,
+      whatsappNumber: STUDIO_CONFIG.WHATSAPP_NUMBER,
+    };
+  },
+  setTaxiDetails(address, reference) {
+    state.taxiAddress = String(address ?? '');
+    state.taxiReference = String(reference ?? '');
+  },
+};
 
 function setupStaticWhatsAppLinks() {
   const staticLinks = document.querySelectorAll('[data-wa-message]');
@@ -610,8 +779,13 @@ function initSimulator() {
       if (!card) return;
 
       const serviceId = card.getAttribute('data-service-id');
-      if (state.selectedServices.has(serviceId)) {
+      const wasSelected = state.selectedServices.has(serviceId);
+      if (wasSelected) {
         state.selectedServices.delete(serviceId);
+        if (serviceId === 'taxi-pet') {
+          state.taxiAddress = '';
+          state.taxiReference = '';
+        }
       } else {
         state.selectedServices.add(serviceId);
       }
@@ -621,10 +795,52 @@ function initSimulator() {
     });
   }
 
+  const clearBtn = document.getElementById('services-clear-btn');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      state.selectedServices.clear();
+      state.taxiAddress = '';
+      state.taxiReference = '';
+      syncServicesGridState();
+      updateSummary(false);
+    });
+  }
+
+  const summaryItemsList = document.getElementById('summary-items-list');
+  if (summaryItemsList) {
+    summaryItemsList.addEventListener('click', (event) => {
+      const removeBtn = event.target.closest('[data-remove-service]');
+      if (!removeBtn) return;
+      const serviceId = removeBtn.getAttribute('data-remove-service');
+      if (serviceId && state.selectedServices.has(serviceId)) {
+        state.selectedServices.delete(serviceId);
+        if (serviceId === 'taxi-pet') {
+          state.taxiAddress = '';
+          state.taxiReference = '';
+        }
+        syncServicesGridState(serviceId);
+        updateSummary(true);
+      }
+    });
+  }
+
   mountServicesGrid();
   updateSummary(false);
   setupStaticWhatsAppLinks();
   syncSizePillSlider();
+
+  // Sincroniza em tempo real a configuração do Sinal Pix definida no Mini-CRM
+  if (window.PetVillaDB?.subscribeConfigAgenda) {
+    window.PetVillaDB.subscribeConfigAgenda((cfg) => {
+      const nextEnabled = cfg?.sinalAtivo !== false;
+      const nextPercent = Number(cfg?.sinalPercentual) || 30;
+      if (state.pixEnabled !== nextEnabled || state.pixPercent !== nextPercent) {
+        state.pixEnabled = nextEnabled;
+        state.pixPercent = nextPercent;
+        updateSummary(false);
+      }
+    });
+  }
 
   if (sizeTrack && typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => syncSizePillSlider());
@@ -1066,6 +1282,9 @@ function initSmoothScroll() {
 
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js';
+    script.crossOrigin = 'anonymous';
+    script.integrity =
+      'sha384-eD5ubmuCcvTdCADWuSchJYE7wcj2nzNr0itbrh6w/KJyBiltSZ8w3VFRBSWu5YQ8';
     script.async = true;
     script.onload = () => {
       lenisScriptLoading = false;

@@ -6,7 +6,7 @@
   <title>Pet Villa | Banho e Tosa na Asa Sul, Brasília-DF</title>
   <meta
     name="description"
-    content="Banho e tosa para cães e gatos na Asa Sul, Brasília-DF (CLS 408). Calcule o valor por porte na tela, escolha os serviços e agende 24h pelo WhatsApp."
+    content="Banho e tosa para cães e gatos na Asa Sul, Brasília-DF (CLS 408). Calcule o valor por porte na tela, escolha os serviços e marque online 24h."
   />
 
   <!-- Preconnect apenas para origens realmente utilizadas na primeira dobra -->
@@ -23,12 +23,12 @@
     fetchpriority="high"
   />
 
-  <!-- Google Fonts não-bloqueante (pesos estritamente necessários: Bricolage 600..800, Onest 400..600, Reenie Beanie) -->
+  <!-- Google Fonts não-bloqueante sem inline JS (compatível com CSP script-src-attr 'none') -->
   <link
-    rel="preload"
-    as="style"
+    id="google-fonts-stylesheet"
+    rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Onest:wght@400;500;600&family=Reenie+Beanie&display=swap"
-    onload="this.onload=null;this.rel='stylesheet'"
+    media="print"
   />
   <noscript>
     <link
@@ -43,15 +43,18 @@
     @font-face{font-family:'Onest Fallback';src:local('Segoe UI'),local('Arial');size-adjust:100.8%;ascent-override:95%;descent-override:25%;line-gap-override:0%}
     :root{--emerald-core:#0E6D48;--surface-white:#FFFFFF;--carbon-ink:#121514;--frame-gap:10px;--container-max:1280px;--radius-section:28px;--font-display:'Bricolage Grotesque','Bricolage Fallback',-apple-system,BlinkMacSystemFont,sans-serif;--font-body:'Onest','Onest Fallback',-apple-system,BlinkMacSystemFont,sans-serif}
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    body{background-color:#0E6D48;color:#121514;font-family:var(--font-body);padding:var(--frame-gap);overflow-x:hidden}
-    .page-stack{width:100%;max-width:var(--container-max);margin:0 auto;display:flex;flex-direction:column;gap:var(--frame-gap)}
+    [hidden]{display:none!important}
+    body{background-color:#F4F5F4;color:#121514;font-family:var(--font-body);padding:var(--frame-gap);overflow-x:hidden}
+    .page-stack{width:100%;max-width:100%;margin:0 auto;display:flex;flex-direction:column;gap:var(--frame-gap)}
     .bento-section{width:100%;border-radius:var(--radius-section);overflow:hidden;position:relative}
     .hero-card{background-color:#FFFFFF;min-height:clamp(620px,calc(100vh - 20px),830px);display:flex;flex-direction:column}
     picture{display:contents}
   </style>
 
-  <link rel="stylesheet" href="styles.css?v=29" />
-  <script src="app.js?v=29" defer></script>
+  <link rel="stylesheet" href="styles.css?v=40" />
+  <script src="firebase-config.js?v=40" defer></script>
+  <script src="app.js?v=40" defer></script>
+  <script src="booking-flow.js?v=40" defer></script>
 </head>
 <body>
   <div class="page-stack">
@@ -86,11 +89,11 @@
         <div class="hero-meta-bar">
           <span class="hero-meta-left">
             Banho e tosa na Asa Sul, <span style="white-space: nowrap;">Brasília-DF.</span><br />
-            CLS 408 Sul · Cães e gatos com hora marcada.
+            CLS 408 Sul
           </span>
           <span class="hero-meta-right">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            Preço na tela · WhatsApp 24h
+            Preço na tela · Marque online 24h
           </span>
         </div>
       </div>
@@ -143,7 +146,12 @@
                 class="btn-pill btn-pill--glass"
                 data-wa-message="Olá, vi o site da Pet Villa e gostaria de consultar os horários disponíveis para banho e tosa na Asa Sul."
               >
-                Chamar no WhatsApp
+                <span class="btn-pill__wa-badge" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.52 3.48A11.82 11.82 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.87 11.87 0 0 0 5.72 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.44-8.42ZM12.06 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.75.98 1-3.66-.24-.37a9.86 9.86 0 0 1-1.52-5.26C2.15 6.44 6.6 2 12.06 2c2.65 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.9 9.9Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/>
+                  </svg>
+                </span>
+                <span>Chamar no WhatsApp</span>
               </a>
             </div>
           </div>
@@ -194,24 +202,24 @@
               <span>TOSA NA TESOURA</span><i aria-hidden="true">✦</i>
               <span>HORA MARCADA</span><i aria-hidden="true">✦</i>
               <span>TÁXI PET</span><i aria-hidden="true">✦</i>
-              <span>WHATSAPP 24H</span><i aria-hidden="true">✦</i>
+              <span>MARQUE ONLINE 24H</span><i aria-hidden="true">✦</i>
               <span>BANHO HIPOALERGÊNICO</span><i aria-hidden="true">✦</i>
               <span>TOSA NA TESOURA</span><i aria-hidden="true">✦</i>
               <span>HORA MARCADA</span><i aria-hidden="true">✦</i>
               <span>TÁXI PET</span><i aria-hidden="true">✦</i>
-              <span>WHATSAPP 24H</span><i aria-hidden="true">✦</i>
+              <span>MARQUE ONLINE 24H</span><i aria-hidden="true">✦</i>
             </div>
             <div class="hero-marquee__group" aria-hidden="true">
               <span>BANHO HIPOALERGÊNICO</span><i>✦</i>
               <span>TOSA NA TESOURA</span><i>✦</i>
               <span>HORA MARCADA</span><i>✦</i>
               <span>TÁXI PET</span><i>✦</i>
-              <span>WHATSAPP 24H</span><i>✦</i>
+              <span>MARQUE ONLINE 24H</span><i>✦</i>
               <span>BANHO HIPOALERGÊNICO</span><i>✦</i>
               <span>TOSA NA TESOURA</span><i>✦</i>
               <span>HORA MARCADA</span><i>✦</i>
               <span>TÁXI PET</span><i>✦</i>
-              <span>WHATSAPP 24H</span><i>✦</i>
+              <span>MARQUE ONLINE 24H</span><i>✦</i>
             </div>
           </div>
         </div>
@@ -235,7 +243,7 @@
               </span>
             </h2>
             <p class="how-subtitle">
-              Em 4 passos rápidos você vê quanto fica na hora e já combina o horário no WhatsApp
+              Em 4 passos rápidos você vê quanto fica na hora e já marca seu horário direto na tela
             </p>
           </div>
 
@@ -315,15 +323,15 @@
               </li>
 
               <li class="how-step">
-                <a href="#simulador" class="how-step__icon-box how-step__icon-box--mustard" aria-label="Ir para o Passo 4 no simulador: Feche no WhatsApp">
+                <a href="#simulador" class="how-step__icon-box how-step__icon-box--mustard" aria-label="Ir para o Passo 4 no simulador: Marque direto na tela">
                   <span class="how-step__num">4</span>
                   <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="10" />
                     <path d="m9 12 2 2 4-4" />
                   </svg>
                 </a>
-                <h3 class="how-step__title">Feche no WhatsApp</h3>
-                <p class="how-step__desc">Mande o resumo pronto e combine o horário</p>
+                <h3 class="how-step__title">Marque direto na tela</h3>
+                <p class="how-step__desc">Escolha dia e horário e receba seu protocolo na hora</p>
               </li>
             </ol>
           </div>
@@ -469,15 +477,38 @@
             </div>
           </div>
 
-          <!-- Passo 2: Cards Numerados 01. a 06. + Resumo -->
+          <!-- Passo 2: Guia Intuitivo + Cards Numerados 01. a 06. + Resumo -->
+          <div class="services-step-bar">
+            <div class="services-step-bar__left">
+              <span class="size-selector-step">PASSO 2 · SERVIÇOS</span>
+              <span class="services-step-bar__title">Toque nos cards para montar seu pacote</span>
+            </div>
+
+            <div class="services-step-bar__right">
+              <span id="services-count-badge" class="services-count-badge">
+                Nenhum selecionado
+              </span>
+              <button
+                type="button"
+                id="services-clear-btn"
+                class="services-clear-btn"
+                hidden
+              >
+                Limpar
+              </button>
+            </div>
+          </div>
+
           <div class="simulator-layout">
-            <div
-              id="services-grid"
-              class="services-grid"
-              aria-label="Serviços disponíveis para seleção"
-              data-stagger=".service-card"
-            >
-              <!-- Renderizado dinamicamente via app.js -->
+            <div class="simulator-left-col">
+              <div
+                id="services-grid"
+                class="services-grid"
+                aria-label="Serviços disponíveis para seleção"
+                data-stagger=".service-card"
+              >
+                <!-- Renderizado dinamicamente via app.js -->
+              </div>
             </div>
 
             <aside class="summary-card" aria-live="polite">
@@ -508,28 +539,43 @@
               </p>
 
               <div class="summary-price-row">
-                <span id="summary-total-value" class="summary-total-value">R$ 95</span>
-                <span id="summary-duration" class="summary-duration">~1h de atendimento</span>
+                <span id="summary-total-value" class="summary-total-value">R$ 0</span>
+                <span id="summary-duration" class="summary-duration" style="display: none;">~0 min</span>
               </div>
 
-              <div id="summary-empty-state" class="summary-empty" hidden>
-                Escolha o porte acima e marque pelo menos um serviço nos cards ao lado para calcular sua estimativa.
+              <div id="summary-empty-state" class="summary-empty">
+                Toque em um ou mais cards de serviço para somar o valor na hora.
               </div>
 
               <ul id="summary-items-list" class="summary-items-list">
                 <!-- Itens selecionados via app.js -->
               </ul>
 
-              <a
+              <div id="summary-pix-breakdown" class="summary-pix-box" hidden>
+                <div class="summary-pix-box__row">
+                  <span>Valor total</span>
+                  <strong id="summary-pix-total">R$ 0,00</strong>
+                </div>
+                <div class="summary-pix-box__row summary-pix-box__row--signal">
+                  <span id="summary-pix-signal-label">💠 Sinal de 30% agora</span>
+                  <strong id="summary-pix-signal">R$ 0,00</strong>
+                </div>
+                <div class="summary-pix-box__row">
+                  <span id="summary-pix-rest-label">Restante na retirada (70%)</span>
+                  <strong id="summary-pix-rest">R$ 0,00</strong>
+                </div>
+              </div>
+
+              <button
+                type="button"
                 id="summary-whatsapp-cta"
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn-pill btn-pill--dark summary-cta"
+                class="btn-pill btn-pill--dark summary-cta is-disabled"
+                aria-disabled="true"
+                disabled
               >
-                <span>Agendar este pacote no WhatsApp</span>
+                <span id="summary-cta-label">Escolha pelo menos 1 serviço</span>
                 <span class="btn-pill__circle btn-pill__circle--mint" aria-hidden="true">→</span>
-              </a>
+              </button>
 
               <p class="summary-note">
                 Valores para pelagem sem nós fechados. Se o pelo precisar de desembolo extra, avaliamos na recepção e combinamos antes de começar.
@@ -773,8 +819,8 @@
           </div>
 
           <div class="polaroid-strip-header">
-            <h3 class="heading-h3">Como cuidamos de cada horário na 408 Sul</h3>
-            <span class="hand-note text-emerald">passe o cursor ou toque nas fotos</span>
+            <h3 class="heading-h3">Detalhes que fazem seu pet se sentir em casa</h3>
+            <span class="hand-note text-emerald">carinho do começo ao fim ✦</span>
           </div>
 
           <div id="polaroid-bounce-grid" class="polaroid-grid">
@@ -985,7 +1031,7 @@
                   <span class="review-tag-pill">SRD Médio · 3 anos · Sudoeste</span>
                   <h3 class="review-title" style="margin-top: 12px;">Marquei domingo às 22h</h3>
                   <p class="review-body">
-                    "A Amora voltou cheia de terra do Parque da Cidade no domingo. Somei banho e hidratação aqui no site à noite, mandei no WhatsApp e deixei terça de manhã reservada em dois minutos."
+                    "A Amora voltou cheia de terra do Parque da Cidade no domingo. Somei banho e hidratação aqui no site à noite, escolhi o horário livre na tela e deixei terça de manhã reservada em dois minutos."
                   </p>
                 </div>
                 <div class="review-footer">
@@ -1076,7 +1122,7 @@
             </span>
             <h2 class="heading-h2">Dúvidas comuns antes do primeiro banho</h2>
             <p>
-              Se a sua pergunta for mais específica sobre a pelagem ou comportamento do seu pet, chame o atendimento 24h da Pet Villa no WhatsApp.
+              Se a sua pergunta for mais específica sobre a pelagem ou comportamento do seu pet, fale com a nossa equipe pelo WhatsApp da Pet Villa.
             </p>
             <a
               href="#"
@@ -1120,13 +1166,13 @@
 
             <div class="faq-item">
               <button type="button" class="faq-question" aria-expanded="false">
-                <span>Como funciona o agendamento 24h pelo WhatsApp?</span>
+                <span>Como funciona a marcação online 24h pelo site?</span>
                 <span class="faq-icon" aria-hidden="true">+</span>
               </button>
               <div class="faq-panel">
                 <div class="faq-panel__inner">
                   <div class="faq-answer">
-                    Ao tocar em "Agendar este pacote no WhatsApp", a mensagem já abre com o porte, os serviços escolhidos e a estimativa. Nosso atendimento automático mostra os horários livres e confirma a vaga na hora. Se precisar tratar de um caso específico, nossa equipe assume a conversa.
+                    Depois de escolher o porte e os serviços no simulador, toque em "Escolher data e horário". O sistema mostra as vagas reais disponíveis na agenda da loja, você confirma na própria tela com número de protocolo e, se quiser, também pode enviar o comprovante no WhatsApp.
                   </div>
                 </div>
               </div>
@@ -1178,7 +1224,7 @@
             </h2>
 
             <p class="final-cta-sub">
-              Leva menos de um minuto: escolha o porte no simulador acima ou mande um oi no WhatsApp da Pet Villa para ver as vagas da semana.
+              Leva menos de um minuto: escolha o porte no simulador acima e marque seu horário online 24h, ou fale com a nossa equipe no WhatsApp se tiver alguma dúvida.
             </p>
 
             <div class="final-cta-actions">
@@ -1192,15 +1238,20 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-pill btn-pill--glass"
-                data-wa-message="Olá, quero ver os próximos horários disponíveis para banho e tosa na Pet Villa."
+                data-wa-message="Olá, gostaria de tirar uma dúvida sobre banho e tosa na Pet Villa."
               >
-                Ver horários no WhatsApp
+                <span class="btn-pill__wa-badge" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.52 3.48A11.82 11.82 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.87 11.87 0 0 0 5.72 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.44-8.42ZM12.06 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.75.98 1-3.66-.24-.37a9.86 9.86 0 0 1-1.52-5.26C2.15 6.44 6.6 2 12.06 2c2.65 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.9 9.9Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/>
+                  </svg>
+                </span>
+                <span>Tirar dúvida no WhatsApp</span>
               </a>
             </div>
           </div>
 
           <div class="final-cta-side" data-slide-in="right">
-            <span class="hand-note text-mustard">resposta na hora pelo WhatsApp</span>
+            <span class="hand-note text-mustard">marque online 24h direto na tela</span>
             <picture>
               <source
                 type="image/webp"
@@ -1250,7 +1301,7 @@
               <ul>
                 <li>CLS 408, Bloco B, Loja 14 · Asa Sul, Brasília-DF</li>
                 <li>Terça a Sábado · 08h30 às 18h30</li>
-                <li>Agendamento via WhatsApp: 24h por dia</li>
+                <li>Marcação online na agenda: 24h por dia</li>
               </ul>
             </div>
           </div>
@@ -1260,33 +1311,354 @@
 
         <div class="footer-bottom-bar">
           <span>© 2026 Pet Villa · Estúdio de Banho &amp; Bem-Estar Pet · Asa Sul, Brasília/DF</span>
-          <span style="opacity: 0.75;">Página Demonstrativa</span>
+          <a href="admin.html" style="opacity: 0.9; text-decoration: underline; text-underline-offset: 3px;">
+            Página Demonstrativa · Testar Painel Recepção (Mini-CRM) →
+          </a>
         </div>
       </div>
     </footer>
 
   </div>
 
-  <!-- Barra Fixa Mobile do Simulador (< 768px, visível na zona do simulador quando >= 1 serviço) -->
-  <div id="mobile-summary-bar" class="mobile-summary-bar is-hidden" role="region" aria-label="Resumo rápido do pacote">
+  <!-- Barra Fixa Mobile do Simulador (< 768px, guia interativa na zona do simulador) -->
+  <div id="mobile-summary-bar" class="mobile-summary-bar is-hidden is-empty" role="region" aria-label="Resumo rápido do pacote">
     <div class="mobile-summary-bar__info">
       <span id="mobile-summary-meta" class="mobile-summary-bar__meta">
-        Porte P · 2 serviços
+        Passo 2 · Monte seu pacote
       </span>
       <span id="mobile-summary-total" class="mobile-summary-bar__total">
-        Total: R$ 95
+        Toque nos serviços acima ✦
       </span>
     </div>
 
-    <a
+    <button
+      type="button"
       id="mobile-whatsapp-cta"
-      href="#"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="mobile-summary-bar__cta"
+      class="mobile-summary-bar__cta is-disabled"
+      aria-disabled="true"
+      disabled
     >
-      Agendar no WhatsApp →
-    </a>
+      Escolher horário →
+    </button>
+  </div>
+
+  <!-- Modal de Agendamento Online em Tempo Real + Confirmação "Pronto, marcado!" -->
+  <div
+    id="booking-modal"
+    class="booking-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="booking-modal-title"
+    hidden
+    data-lenis-prevent
+  >
+    <div id="booking-modal-backdrop" class="booking-modal__backdrop"></div>
+
+    <div class="booking-modal__dialog" data-lenis-prevent>
+      <button
+        type="button"
+        id="booking-modal-close"
+        class="booking-modal__close"
+        aria-label="Fechar janela de agendamento"
+      >
+        ✕
+      </button>
+
+      <!-- ETAPA 1: Escolha de Data, Horários Reais e Dados do Pet -->
+      <div id="booking-step-form" class="booking-step">
+        <div class="booking-step__header">
+          <div class="booking-step__badges">
+            <span class="eyebrow-pill">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              Agenda online em tempo real
+            </span>
+            <span id="booking-demo-badge" class="booking-demo-pill" hidden>
+              Modo Demonstração
+            </span>
+          </div>
+
+          <h3 id="booking-modal-title" class="heading-h2 booking-modal__title">
+            Escolha a data e o horário
+          </h3>
+
+          <div id="booking-pkg-banner" class="booking-pkg-banner">
+            <div class="booking-pkg-banner__info">
+              <span id="booking-pkg-porte" class="booking-pkg-banner__porte">Porte Pequeno</span>
+              <span id="booking-pkg-services" class="booking-pkg-banner__services">Banho Completo + Tosa Higiênica</span>
+            </div>
+            <div class="booking-pkg-banner__price">
+              <strong id="booking-pkg-total">R$ 95</strong>
+              <span id="booking-pkg-duration">~1h</span>
+            </div>
+          </div>
+
+          <div id="booking-pkg-pix-banner" class="booking-pkg-pix-banner" hidden>
+            <span id="booking-pkg-pix-text">💠 Sinal de 30% via Pix: R$ 28,50 · Restante na retirada (70%): R$ 66,50</span>
+          </div>
+        </div>
+
+        <form id="booking-checkout-form" class="booking-form" novalidate>
+          <!-- Seleção de Data -->
+          <div class="booking-field-group">
+            <div class="booking-field-group__top">
+              <label for="booking-date-input" class="booking-label">
+                1. Dia do atendimento
+              </label>
+              <input
+                type="date"
+                id="booking-date-input"
+                class="booking-date-input"
+                required
+              />
+            </div>
+
+            <div id="booking-quick-dates" class="booking-quick-dates" role="group" aria-label="Próximas datas disponíveis">
+              <!-- Chips gerados via booking-flow.js -->
+            </div>
+          </div>
+
+          <!-- Botões de Horário Conectados ao Banco -->
+          <div class="booking-field-group">
+            <div class="booking-field-group__top">
+              <span class="booking-label">2. Horários disponíveis na loja</span>
+              <span id="booking-slots-caption" class="booking-slots-caption">Consultando vagas...</span>
+            </div>
+
+            <div id="booking-taxi-time-notice" class="booking-taxi-notice" hidden>
+              🚐 <strong>Com Táxi Pet:</strong> o horário abaixo é o início do banho na Pet Villa. Nosso motorista chega no seu endereço <strong>~40 min antes</strong> para buscar o pet e voltar a tempo!
+            </div>
+
+            <div id="booking-closed-banner" class="booking-closed-banner" hidden>
+              Não há horários abertos nesta data. Selecione outro dia acima.
+            </div>
+
+            <div
+              id="booking-slots-grid"
+              class="booking-slots-grid"
+              role="radiogroup"
+              aria-label="Horários de atendimento"
+            >
+              <!-- Botões de horário gerados em tempo real via booking-flow.js -->
+            </div>
+
+            <div id="booking-pickup-preview" class="booking-pickup-preview" hidden></div>
+          </div>
+
+          <!-- Endereço do Táxi Pet (exibido e sincronizado quando Táxi Pet está marcado) -->
+          <div id="booking-taxi-group" class="booking-field-group booking-field-group--taxi" hidden>
+            <span class="booking-label">📍 Endereço do Táxi Pet (busca e entrega)</span>
+
+            <div class="booking-inputs-grid">
+              <div class="booking-input-wrap" style="grid-column: 1 / -1;">
+                <label for="booking-taxi-address">Quadra / rua, bloco e número *</label>
+                <input
+                  type="text"
+                  id="booking-taxi-address"
+                  placeholder="Ex: SQS 308 Bloco D, Apt 302 — Asa Sul"
+                  maxlength="240"
+                />
+              </div>
+
+              <div class="booking-input-wrap" style="grid-column: 1 / -1;">
+                <label for="booking-taxi-ref">Portaria, interfone ou referência (opcional)</label>
+                <input
+                  type="text"
+                  id="booking-taxi-ref"
+                  placeholder="Ex: Portaria 24h, interfone 302"
+                  maxlength="160"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Dados do Pet & Tutor -->
+          <div class="booking-field-group">
+            <span class="booking-label">3. Dados do pet e do tutor</span>
+
+            <div class="booking-inputs-grid">
+              <div class="booking-input-wrap">
+                <label for="booking-pet-name">Nome do pet *</label>
+                <input
+                  type="text"
+                  id="booking-pet-name"
+                  placeholder="Ex: Bento"
+                  maxlength="60"
+                  required
+                />
+              </div>
+
+              <div class="booking-input-wrap">
+                <label for="booking-pet-obs">Raça / observação (opcional)</label>
+                <input
+                  type="text"
+                  id="booking-pet-obs"
+                  placeholder="Ex: Shih Tzu · medo de secador"
+                  maxlength="140"
+                />
+              </div>
+
+              <div class="booking-input-wrap">
+                <label for="booking-tutor-name">Seu nome *</label>
+                <input
+                  type="text"
+                  id="booking-tutor-name"
+                  placeholder="Ex: Mariana Alves"
+                  maxlength="80"
+                  required
+                />
+              </div>
+
+              <div class="booking-input-wrap">
+                <label for="booking-tutor-phone">Seu WhatsApp com DDD *</label>
+                <input
+                  type="tel"
+                  id="booking-tutor-phone"
+                  placeholder="(61) 99999-9999"
+                  inputmode="tel"
+                  maxlength="18"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+            <label for="booking-website-hp">Não preencha este campo</label>
+            <input type="text" id="booking-website-hp" name="botcheck" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div id="booking-form-error" class="booking-form-error" role="alert" hidden></div>
+
+          <button
+            type="submit"
+            id="booking-confirm-btn"
+            class="btn-pill btn-pill--dark booking-confirm-btn"
+          >
+            <span id="booking-confirm-label">Confirmar Agendamento</span>
+            <span class="btn-pill__circle btn-pill__circle--mint" aria-hidden="true">✓</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- ETAPA 2: Tela Final ("Horário pré-reservado!" com Sinal Pix ou "Pronto, marcado!") -->
+      <div id="booking-step-success" class="booking-step booking-step--success" hidden>
+        <div class="booking-success-head">
+          <div id="booking-success-icon" class="booking-success-icon" aria-hidden="true">✓</div>
+          <span id="booking-success-eyebrow" class="eyebrow-pill">Pré-reserva aguardando sinal Pix</span>
+          <h3 id="booking-success-title" class="heading-h2 booking-success-title">Horário pré-reservado!</h3>
+          <p id="booking-success-sub" class="booking-success-sub">
+            Copie o código Pix abaixo para pagar o sinal de 30% e envie o comprovante no WhatsApp para confirmar sua vaga.
+          </p>
+        </div>
+
+        <!-- Card de Pagamento Pix Copia e Cola (exibido quando sinalAtivo === true) -->
+        <div id="receipt-pix-card" class="booking-pix-card" hidden>
+          <div class="booking-pix-card__split">
+            <div class="booking-pix-card__split-item">
+              <span>Valor total</span>
+              <strong id="receipt-pix-total">R$ 0,00</strong>
+            </div>
+            <div class="booking-pix-card__split-item booking-pix-card__split-item--signal">
+              <span id="receipt-pix-signal-label">Sinal de 30% agora</span>
+              <strong id="receipt-pix-signal-value">R$ 0,00</strong>
+            </div>
+            <div class="booking-pix-card__split-item">
+              <span id="receipt-pix-rest-label">Restante na retirada (70%)</span>
+              <strong id="receipt-pix-rest">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="booking-pix-card__code-wrap">
+            <label for="receipt-pix-code" class="booking-pix-card__code-label">
+              Código Pix Copia e Cola (BR Code com valor exato travado)
+            </label>
+            <textarea
+              id="receipt-pix-code"
+              class="booking-pix-card__code"
+              rows="3"
+              readonly
+              aria-label="Código Pix Copia e Cola"
+            ></textarea>
+          </div>
+
+          <button
+            type="button"
+            id="btn-copy-pix-code"
+            class="btn-pill booking-copy-pix-btn"
+          >
+            <span id="btn-copy-pix-label">Copiar Código Pix</span>
+            <span id="btn-copy-pix-icon" class="btn-pill__circle" aria-hidden="true">⧉</span>
+          </button>
+        </div>
+
+        <div class="booking-receipt" aria-live="polite">
+          <div class="booking-receipt__protocol-row">
+            <span>Protocolo do agendamento</span>
+            <strong id="receipt-protocol" class="booking-receipt__protocol">#PV-0000</strong>
+          </div>
+
+          <dl class="booking-receipt__grid">
+            <div>
+              <dt>Data e horário do banho</dt>
+              <dd id="receipt-datetime">—</dd>
+            </div>
+            <div>
+              <dt>Pet &amp; porte</dt>
+              <dd id="receipt-pet">—</dd>
+            </div>
+            <div id="receipt-taxi-pickup-row" class="booking-receipt__full booking-receipt__taxi-box" hidden>
+              <dt>🚐 Logística Táxi Pet (Busca &amp; Entrega)</dt>
+              <dd id="receipt-taxi-pickup">—</dd>
+              <p id="receipt-taxi-address" class="booking-receipt__taxi-addr">—</p>
+            </div>
+            <div class="booking-receipt__full">
+              <dt>Serviços selecionados</dt>
+              <dd id="receipt-services">—</dd>
+            </div>
+            <div>
+              <dt>Tutor(a)</dt>
+              <dd id="receipt-tutor">—</dd>
+            </div>
+            <div>
+              <dt>Total do pacote</dt>
+              <dd id="receipt-total" class="booking-receipt__total">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="booking-success-actions">
+          <a
+            id="booking-wa-receipt-btn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-pill btn-pill--outline-emerald booking-wa-optional-btn"
+          >
+            <span id="booking-wa-receipt-label">Enviar Comprovante no WhatsApp</span>
+          </a>
+
+          <button
+            type="button"
+            id="booking-done-btn"
+            class="btn-pill btn-pill--dark booking-done-btn"
+          >
+            <span>Fechar e voltar ao site</span>
+            <span class="btn-pill__circle" aria-hidden="true">✓</span>
+          </button>
+
+          <a
+            id="booking-open-crm-demo"
+            href="admin.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="booking-crm-demo-link"
+            hidden
+          >
+            ✦ É dono de estúdio? Veja este agendamento ao vivo no Painel Mini-CRM →
+          </a>
+        </div>
+      </div>
+    </div>
   </div>
 </body>
 </html>

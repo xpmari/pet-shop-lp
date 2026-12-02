@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pet Villa | Painel Recepção &amp; Mini-CRM</title>
+  <meta name="robots" content="noindex, nofollow" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Onest:wght@400;500;600;700&family=Reenie+Beanie&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css?v=40" />
+
+  <style>
+    /* ======================================================================
+       PET VILLA MINI-CRM — Extensão do Design System Kibory
+       ====================================================================== */
+    .crm-shell[hidden],
+    .crm-login-wrap[hidden],
+    .crm-tab-panel[hidden] {
+      display: none !important;
+    }
+
+    /* Tela de Login Protegida */
+    .crm-login-wrap {
+      min-height: calc(100vh - 20px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 8px;
+    }
+
+    .crm-login-card {
+      width: 100%;
+      max-width: 480px;
+      background-color: var(--surface-white);
+      border-radius: var(--radius-section);
+      padding: 40px 36px;
+      box-shadow: 0 24px 56px rgba(8, 36, 24, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .crm-login-top {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .crm-demo-box {
+      background-color: var(--blush-cream);
+      border: 1.5px solid #E6D6DD;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--carbon-ink);
+    }
+
+    .crm-demo-box__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    .crm-demo-fill-btn {
+      align-self: flex-start;
+      background-color: var(--warm-mustard);
+      color: var(--carbon-ink);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      transition: transform 0.16s ease;
+    }
+
+    .crm-demo-fill-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .crm-login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .crm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .crm-field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--slate-sage);
+    }
+
+    .crm-field input,
+    .crm-field select {
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      color: var(--carbon-ink);
+      background-color: var(--card-neutral);
+      border: 1.5px solid var(--hairline-light);
+      border-radius: 14px;
+      padding: 12px 14px;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .crm-field input:focus,
+    .crm-field select:focus {
+      outline: none;
+      background-color: var(--surface-white);
+      border-color: var(--emerald-core);
+    }
+
+    /* Topo do Painel CRM */
+    .crm-topbar {
+      background-color: var(--surface-white);
+      border-radius: var(--radius-section);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .crm-brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .crm-mode-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--blush-cream);
+      color: var(--emerald-core);
+      border: 1px solid #E5D5DC;
+    }
+
+    .crm-mode-badge.is-demo {
+      background-color: #FFF4D9;
+      color: #6E4E06;
+      border-color: var(--warm-mustard);
+    }
+
+    .crm-tabs {
+      display: inline-flex;
+      background-color: var(--card-neutral);
+      padding: 5px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline-light);
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .crm-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--slate-sage);
+      transition: background-color 0.12s ease;
+    }
+
+    .crm-tab-btn:hover {
+      color: var(--carbon-ink);
+    }
+
+    .crm-tab-btn.is-active {
+      background-color: var(--carbon-ink);
+      color: var(--surface-white);
+    }
+
+    .crm-tab-count {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background-color: rgba(18, 21, 20, 0.08);
+      color: inherit;
+    }
+
+    .crm-tab-btn.is-active .crm-tab-count {
+      background-color: var(--mint-kibory);
+      color: var(--carbon-ink);
+    }
+
+    .crm-tab-count--alert {
+      background-color: var(--warm-mustard) !important;
+      color: var(--carbon-ink) !important;
+    }
+
+    .crm-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .crm-ghost-btn {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline-light);
+      background-color: var(--surface-white);
+      color: var(--carbon-ink);
+      transition: all 0.16s ease;
+    }
+
+    .crm-ghost-btn:hover {
+      border-color: var(--emerald-core);
+      color: var(--emerald-core);
+    }
+
+    /* Corpo das Abas */
+    .crm-panel-card {
+      background-color: var(--surface-white);
+      border-radius: var(--radius-section);
+      padding: 32px;
+    }
+
+    .crm-section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .crm-kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .crm-kpi-card {
+      background-color: var(--card-neutral);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .crm-kpi-card--emerald {
+      background: var(--gradient-kibory);
+      color: var(--surface-white);
+    }
+
+    .crm-kpi-card--mustard {
+      background-color: #FFF5DD;
+      border: 1px solid var(--warm-mustard);
+    }
+
+    .crm-kpi-card--sinal {
+      background-color: #FFF8E6;
+      border: 1.5px solid #E5A92B;
+    }
+
+    .crm-kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      opacity: 0.82;
+    }
+
+    .crm-kpi-value {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.75rem;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    /* Barra de Filtros da Aba Agendamentos */
+    .crm-filters-bar {
+      background-color: var(--card-neutral);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .crm-filters-left,
+    .crm-filters-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .crm-chip {
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-white);
+      border: 1px solid var(--hairline-light);
+      font-size: 0.81rem;
+      font-weight: 600;
+      color: var(--slate-sage);
+      transition: all 0.15s ease;
+    }
+
+    .crm-chip.is-active {
+      background-color: var(--emerald-core);
+      border-color: var(--emerald-core);
+      color: var(--surface-white);
+    }
+
+    .crm-search-input,
+    .crm-date-filter {
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      background-color: var(--surface-white);
+      border: 1px solid var(--hairline-light);
+      border-radius: var(--radius-pill);
+      padding: 8px 14px;
+      color: var(--carbon-ink);
+    }
+
+    .crm-search-input {
+      min-width: 220px;
+    }
+
+    /* Quadro Kanban 5 Colunas (Aguardando Sinal -> Agendado -> Em Atendimento -> Concluído -> Cancelado) */
+    .crm-kanban {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(232px, 1fr));
+      gap: 12px;
+      align-items: start;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .crm-col {
+      background-color: var(--card-neutral);
+      border-radius: 20px;
+      padding: 14px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 2px solid transparent;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .crm-col--sinal {
+      background-color: #FDF7E7;
+      border-color: rgba(242, 192, 87, 0.52);
+    }
+
+    .crm-col.is-drag-over {
+      border-color: var(--emerald-core);
+      background-color: #EBF5F0;
+    }
+
+    .crm-col__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px 8px;
+      border-bottom: 1px solid var(--hairline-light);
+    }
+
+    .crm-col__title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .crm-status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .crm-status-dot--sinal { background-color: #E09A15; }
+    .crm-status-dot--agendado { background-color: var(--emerald-core); }
+    .crm-status-dot--atendimento { background-color: var(--warm-mustard); }
+    .crm-status-dot--concluido { background-color: var(--mint-kibory); }
+    .crm-status-dot--cancelado { background-color: #D96B6B; }
+
+    .crm-col__badge {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-white);
+      color: var(--carbon-ink);
+    }
+
+    .crm-col__list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 180px;
+    }
+
+    .crm-empty-col {
+      font-size: 0.82rem;
+      color: var(--muted-ash);
+      text-align: center;
+      padding: 28px 12px;
+      border: 1px dashed #D5DDD8;
+      border-radius: 14px;
+    }
+
+    /* Card de Agendamento */
+    .crm-appt-card {
+      background-color: var(--surface-white);
+      border: 1px solid var(--hairline-light);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(18, 21, 20, 0.04);
+    }
+
+    .crm-appt-card__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .crm-appt-time {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.86rem;
+      background-color: var(--blush-cream);
+      color: var(--carbon-ink);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .crm-appt-proto {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted-ash);
+    }
+
+    .crm-appt-pet {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--carbon-ink);
+      line-height: 1.2;
+    }
+
+    .crm-appt-obs {
+      font-size: 0.78rem;
+      color: var(--slate-sage);
+      margin-top: 2px;
+    }
+
+    .crm-appt-tutor {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--carbon-ink);
+    }
+
+    .crm-appt-services {
+      font-size: 0.79rem;
+      color: var(--slate-sage);
+      background-color: var(--card-neutral);
+      padding: 8px 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .crm-appt-services strong {
+      font-family: var(--font-display);
+      color: var(--emerald-core);
+      white-space: nowrap;
+    }
+
+    .crm-taxi-box {
+      background-color: #FFF7E2;
+      border: 1px solid var(--warm-mustard);
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: #4F3804;
+    }
+
+    .crm-taxi-box__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 800;
+    }
+
+    .crm-taxi-maps-link {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--emerald-core);
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+
+    .crm-pix-badge {
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-size: 0.76rem;
+      line-height: 1.38;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .crm-pix-badge--pending {
+      background-color: #FFF5DC;
+      border: 1px solid #E5A92B;
+      color: #553B04;
+    }
+
+    .crm-pix-badge--paid {
+      background-color: #E8F7EF;
+      border: 1px solid #A8DEC0;
+      color: #0E5839;
+    }
+
+    .crm-sinal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .crm-sinal-btn {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 11px;
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.14s ease;
+    }
+
+    .crm-sinal-btn--confirm {
+      background-color: var(--emerald-core);
+      color: var(--surface-white);
+      border: 1px solid var(--emerald-core);
+    }
+
+    .crm-sinal-btn--confirm:hover {
+      background-color: #0A5437;
+      transform: translateY(-1px);
+    }
+
+    .crm-sinal-btn--cancel {
+      background-color: #FFF0F0;
+      color: #A12828;
+      border: 1px solid #EEB4B4;
+    }
+
+    .crm-sinal-btn--cancel:hover {
+      background-color: #C93B3B;
+      border-color: #C93B3B;
+      color: var(--surface-white);
+    }
+
+    /* Seção Configuração do Sinal Pix (Aba Agenda & Vagas) */
+    .crm-config-box--pix {
+      background: linear-gradient(135deg, #F3FBF7 0%, #FFF9EC 100%);
+      border: 1.5px solid #BFE3CF;
+    }
+
+    .crm-pix-config-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .crm-switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+      background-color: var(--surface-white);
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline-light);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--carbon-ink);
+    }
+
+    .crm-switch-input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background-color: #CBD4CF;
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .crm-switch-input::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: var(--surface-white);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .crm-switch-input:checked {
+      background-color: var(--emerald-core);
+    }
+
+    .crm-switch-input:checked::after {
+      transform: translateX(20px);
+    }
+
+    .crm-pix-fields-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1.1fr 0.85fr 0.75fr;
+      gap: 14px;
+      align-items: end;
+    }
+
+    .crm-pix-fields-grid.is-disabled {
+      opacity: 0.55;
+    }
+
+    .crm-pix-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background-color: var(--surface-white);
+      border: 1px solid var(--hairline-light);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--slate-sage);
+    }
+
+    .crm-wa-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background-color: #E7F6EE;
+      border: 1px solid #B6E2CA;
+      color: var(--emerald-core);
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: all 0.16s ease;
+    }
+
+    .crm-wa-btn:hover {
+      background-color: var(--emerald-core);
+      border-color: var(--emerald-core);
+      color: var(--surface-white);
+    }
+
+    .crm-status-select {
+      width: 100%;
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background-color: var(--card-neutral);
+      border: 1px solid var(--hairline-light);
+      color: var(--carbon-ink);
+    }
+
+    /* Modo Lista Detalhada */
+    .crm-list-table-wrap {
+      overflow-x: auto;
+    }
+
+    .crm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    .crm-table th {
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--slate-sage);
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--hairline-light);
+    }
+
+    .crm-table td {
+      padding: 14px;
+      border-bottom: 1px solid var(--hairline-light);
+      vertical-align: middle;
+    }
+
+    /* Aba 2: Agenda & Vagas */
+    .crm-agenda-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .crm-config-box {
+      background-color: var(--card-neutral);
+      border-radius: 22px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .crm-config-box--full {
+      grid-column: 1 / -1;
+    }
+
+    .crm-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background-color: var(--surface-white);
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline-light);
+      align-self: flex-start;
+    }
+
+    .crm-stepper button {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: var(--carbon-ink);
+      color: var(--surface-white);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .crm-stepper span {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.25rem;
+      min-width: 90px;
+      text-align: center;
+    }
+
+    .crm-weekdays-row,
+    .crm-slots-editor {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .crm-day-toggle {
+      padding: 9px 15px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-white);
+      border: 1.5px solid var(--hairline-light);
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--slate-sage);
+    }
+
+    .crm-day-toggle.is-open {
+      background-color: var(--emerald-core);
+      border-color: var(--emerald-core);
+      color: var(--surface-white);
+    }
+
+    .crm-slot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-white);
+      border: 1px solid var(--hairline-light);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .crm-slot-pill button {
+      color: #C24B4B;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .crm-inline-add {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .crm-inline-add input {
+      font-family: var(--font-body);
+      font-size: 0.86rem;
+      background-color: var(--surface-white);
+      border: 1px solid var(--hairline-light);
+      border-radius: var(--radius-pill);
+      padding: 9px 14px;
+    }
+
+    .crm-block-slot-btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background-color: var(--surface-white);
+      border: 1.5px solid var(--hairline-light);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--emerald-core);
+      transition: all 0.15s ease;
+    }
+
+    .crm-block-slot-btn.is-blocked {
+      background-color: #FDECEC;
+      border-color: #E58C8C;
+      color: #9A2B2B;
+      text-decoration: line-through;
+    }
+
+    .crm-blocked-dates-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .crm-blocked-date-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background-color: #FFF4DB;
+      border: 1px solid var(--warm-mustard);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #5C4004;
+    }
+
+    /* Aba 3: Clientes & Inativos +20 dias */
+    .crm-clients-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .crm-client-card {
+      background-color: var(--card-neutral);
+      border-radius: 20px;
+      padding: 20px 22px;
+      border: 1.5px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .crm-client-card.is-inactive {
+      background-color: #FFF9EB;
+      border-color: var(--warm-mustard);
+    }
+
+    .crm-client-card__head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .crm-inactive-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--warm-mustard);
+      color: var(--carbon-ink);
+      white-space: nowrap;
+    }
+
+    .crm-active-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background-color: #E4F4EC;
+      color: var(--emerald-core);
+      white-space: nowrap;
+    }
+
+    .crm-client-pets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .crm-pet-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-white);
+      border: 1px solid var(--hairline-light);
+    }
+
+    .crm-client-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(18, 21, 20, 0.08);
+      font-size: 0.82rem;
+      color: var(--slate-sage);
+      flex-wrap: wrap;
+    }
+
+    .crm-client-history {
+      background-color: var(--surface-white);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.79rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .crm-toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 1500;
+      background-color: var(--carbon-ink);
+      color: var(--surface-white);
+      padding: 12px 20px;
+      border-radius: var(--radius-pill);
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 14px 32px rgba(12, 24, 18, 0.28);
+    }
+
+    @media (max-width: 1080px) {
+      .crm-kanban {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .crm-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .crm-pix-fields-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .crm-topbar,
+      .crm-panel-card,
+      .crm-login-card {
+        padding: 20px 18px;
+      }
+      .crm-kanban,
+      .crm-agenda-grid,
+      .crm-clients-grid,
+      .crm-kpis,
+      .crm-pix-fields-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <script src="firebase-config.js?v=40" defer></script>
+  <script src="admin.js?v=40" defer></script>
+</head>
+<body>
+  <div class="page-stack">
+
+    <!-- ====================================================================
+         TELA DE LOGIN PROTEGIDA (Firebase Auth / Senha de Teste no Modo Demo)
+         ==================================================================== -->
+    <div id="crm-login-view" class="crm-login-wrap">
+      <div class="crm-login-card">
+        <div class="crm-login-top">
+          <a href="index.html" class="brand-logo">
+            <svg class="brand-paw" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="7.5" cy="7.5" r="2.3" fill="#3FBF7F"/>
+              <circle cx="12" cy="5.8" r="2.3" fill="#3FBF7F"/>
+              <circle cx="16.5" cy="7.5" r="2.3" fill="#3FBF7F"/>
+              <circle cx="19" cy="11.5" r="2" fill="#0E6D48"/>
+              <path d="M12 10.5c-3.4 0-6 2.5-6 5.3 0 2 1.5 3.4 3.5 3.4 1.1 0 1.8-.4 2.5-.4s1.4.4 2.5.4c2 0 3.5-1.4 3.5-3.4 0-2.8-2.6-5.3-6-5.3Z" fill="#0E6D48"/>
+            </svg>
+            <span>pet villa</span>
+          </a>
+
+          <span class="eyebrow-pill">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Acesso restrito · Recepção &amp; Mini-CRM
+          </span>
+
+          <h1 class="heading-h2">Entrar no painel da agenda</h1>
+        </div>
+
+        <div id="crm-login-demo-hint" class="crm-demo-box" hidden>
+          <div class="crm-demo-box__head">
+            <span>✦ Modo Demonstração ativo (localStorage)</span>
+          </div>
+          <p>
+            As chaves do Firebase ainda não foram preenchidas em <code>firebase-config.js</code>. Use o acesso de teste para testar tudo agora:
+          </p>
+          <p>
+            <strong>E-mail:</strong> <code>admin@petvilla.com</code> · <strong>Senha:</strong> <code>petvilla123</code>
+          </p>
+          <button type="button" id="crm-demo-autofill-btn" class="crm-demo-fill-btn">
+            Preencher e entrar com 1 clique →
+          </button>
+        </div>
+
+        <form id="crm-login-form" class="crm-login-form">
+          <div class="crm-field">
+            <label for="crm-login-email">E-mail administrativo</label>
+            <input
+              type="email"
+              id="crm-login-email"
+              placeholder="admin@petvilla.com"
+              autocomplete="username"
+              required
+            />
+          </div>
+
+          <div class="crm-field">
+            <label for="crm-login-password">Senha</label>
+            <input
+              type="password"
+              id="crm-login-password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <div id="crm-login-error" class="booking-form-error" role="alert" hidden></div>
+
+          <button type="submit" id="crm-login-submit" class="btn-pill btn-pill--dark" style="width: 100%; justify-content: space-between; padding: 15px 18px 15px 22px;">
+            <span>Acessar Mini-CRM</span>
+            <span class="btn-pill__circle btn-pill__circle--mint" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <a href="index.html#simulador" style="font-size: 0.83rem; font-weight: 600; color: var(--emerald-core); text-align: center;">
+          ← Voltar para o simulador público
+        </a>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         PAINEL MINI-CRM AUTENTICADO (3 Abas: Agendamentos | Agenda & Vagas | Clientes)
+         ==================================================================== -->
+    <div id="crm-app-shell" class="page-stack crm-shell" hidden>
+
+      <header class="crm-topbar">
+        <div class="crm-brand-group">
+          <a href="index.html" class="brand-logo">
+            <svg class="brand-paw" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="7.5" cy="7.5" r="2.3" fill="#3FBF7F"/>
+              <circle cx="12" cy="5.8" r="2.3" fill="#3FBF7F"/>
+              <circle cx="16.5" cy="7.5" r="2.3" fill="#3FBF7F"/>
+              <circle cx="19" cy="11.5" r="2" fill="#0E6D48"/>
+              <path d="M12 10.5c-3.4 0-6 2.5-6 5.3 0 2 1.5 3.4 3.5 3.4 1.1 0 1.8-.4 2.5-.4s1.4.4 2.5.4c2 0 3.5-1.4 3.5-3.4 0-2.8-2.6-5.3-6-5.3Z" fill="#0E6D48"/>
+            </svg>
+            <span>pet villa</span>
+          </a>
+          <span id="crm-mode-indicator" class="crm-mode-badge">Conectando...</span>
+        </div>
+
+        <nav class="crm-tabs" role="tablist" aria-label="Seções do Mini-CRM">
+          <button
+            type="button"
+            class="crm-tab-btn is-active"
+            role="tab"
+            aria-selected="true"
+            data-crm-tab="agendamentos"
+          >
+            <span>Agendamentos</span>
+            <span id="tab-badge-agendamentos" class="crm-tab-count">0</span>
+          </button>
+
+          <button
+            type="button"
+            class="crm-tab-btn"
+            role="tab"
+            aria-selected="false"
+            data-crm-tab="agenda"
+          >
+            <span>Agenda &amp; Vagas</span>
+          </button>
+
+          <button
+            type="button"
+            class="crm-tab-btn"
+            role="tab"
+            aria-selected="false"
+            data-crm-tab="clientes"
+          >
+            <span>Clientes</span>
+            <span id="tab-badge-clientes" class="crm-tab-count crm-tab-count--alert" hidden>0</span>
+          </button>
+        </nav>
+
+        <div class="crm-top-actions">
+          <a href="index.html#simulador" target="_blank" rel="noopener noreferrer" class="crm-ghost-btn">
+            Abrir simulador ↗
+          </a>
+          <button type="button" id="crm-reset-demo-btn" class="crm-ghost-btn" hidden>
+            Restaurar dados demo
+          </button>
+          <button type="button" id="crm-logout-btn" class="crm-ghost-btn">
+            Sair
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================================================================
+           ABA 1: AGENDAMENTOS (Kanban 4 Colunas + Visão Lista + Filtro Data + 1-Clique WhatsApp)
+           ================================================================== -->
+      <section id="crm-panel-agendamentos" class="crm-panel-card crm-tab-panel">
+        <div class="crm-section-head">
+          <div>
+            <span class="eyebrow-pill">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              Operação diária · CLS 408 Sul
+            </span>
+            <h2 class="heading-h2" style="margin-top: 10px;">Fila de banho e tosa</h2>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="crm-chip is-active" data-view-mode="kanban">Quadro Kanban</button>
+            <button type="button" class="crm-chip" data-view-mode="lista">Visão em Lista</button>
+          </div>
+        </div>
+
+        <div class="crm-kpis">
+          <div class="crm-kpi-card crm-kpi-card--sinal">
+            <span class="crm-kpi-label">Aguardando Sinal Pix</span>
+            <span id="kpi-awaiting-sinal" class="crm-kpi-value">0</span>
+          </div>
+          <div class="crm-kpi-card crm-kpi-card--emerald">
+            <span class="crm-kpi-label">Agendados / Ativos no filtro</span>
+            <span id="kpi-total-active" class="crm-kpi-value">0</span>
+          </div>
+          <div class="crm-kpi-card">
+            <span class="crm-kpi-label">Em atendimento agora</span>
+            <span id="kpi-in-progress" class="crm-kpi-value">0</span>
+          </div>
+          <div class="crm-kpi-card">
+            <span class="crm-kpi-label">Concluídos no filtro</span>
+            <span id="kpi-completed" class="crm-kpi-value">0</span>
+          </div>
+          <div class="crm-kpi-card crm-kpi-card--mustard">
+            <span class="crm-kpi-label">Receita prevista (ativos)</span>
+            <span id="kpi-revenue" class="crm-kpi-value">R$ 0</span>
+          </div>
+        </div>
+
+        <div class="crm-filters-bar">
+          <div class="crm-filters-left">
+            <button type="button" class="crm-chip is-active" data-date-preset="all">Todas as datas</button>
+            <button type="button" class="crm-chip" data-date-preset="next">Próximo dia aberto</button>
+            <button type="button" class="crm-chip" data-date-preset="today">Hoje</button>
+            <input type="date" id="crm-filter-date" class="crm-date-filter" aria-label="Filtrar por data específica" />
+          </div>
+
+          <div class="crm-filters-right">
+            <input
+              type="search"
+              id="crm-search-input"
+              class="crm-search-input"
+              placeholder="Buscar pet, tutor ou #protocolo..."
+            />
+          </div>
+        </div>
+
+        <!-- Visão Kanban (5 Colunas: Aguardando Sinal | Agendado | Em Atendimento | Concluído | Cancelado) -->
+        <div id="crm-kanban-view" class="crm-kanban">
+          <div class="crm-col crm-col--sinal" data-kanban-status="Aguardando Sinal">
+            <div class="crm-col__head">
+              <span class="crm-col__title">
+                <span class="crm-status-dot crm-status-dot--sinal"></span>
+                Aguardando Sinal
+              </span>
+              <span id="count-aguardando-sinal" class="crm-col__badge">0</span>
+            </div>
+            <div id="list-aguardando-sinal" class="crm-col__list"></div>
+          </div>
+
+          <div class="crm-col" data-kanban-status="Agendado">
+            <div class="crm-col__head">
+              <span class="crm-col__title">
+                <span class="crm-status-dot crm-status-dot--agendado"></span>
+                Agendado
+              </span>
+              <span id="count-agendado" class="crm-col__badge">0</span>
+            </div>
+            <div id="list-agendado" class="crm-col__list"></div>
+          </div>
+
+          <div class="crm-col" data-kanban-status="Em Atendimento">
+            <div class="crm-col__head">
+              <span class="crm-col__title">
+                <span class="crm-status-dot crm-status-dot--atendimento"></span>
+                Em Atendimento
+              </span>
+              <span id="count-atendimento" class="crm-col__badge">0</span>
+            </div>
+            <div id="list-atendimento" class="crm-col__list"></div>
+          </div>
+
+          <div class="crm-col" data-kanban-status="Concluído">
+            <div class="crm-col__head">
+              <span class="crm-col__title">
+                <span class="crm-status-dot crm-status-dot--concluido"></span>
+                Concluído
+              </span>
+              <span id="count-concluido" class="crm-col__badge">0</span>
+            </div>
+            <div id="list-concluido" class="crm-col__list"></div>
+          </div>
+
+          <div class="crm-col" data-kanban-status="Cancelado">
+            <div class="crm-col__head">
+              <span class="crm-col__title">
+                <span class="crm-status-dot crm-status-dot--cancelado"></span>
+                Cancelado
+              </span>
+              <span id="count-cancelado" class="crm-col__badge">0</span>
+            </div>
+            <div id="list-cancelado" class="crm-col__list"></div>
+          </div>
+        </div>
+
+        <!-- Visão em Lista -->
+        <div id="crm-list-view" class="crm-list-table-wrap" hidden>
+          <table class="crm-table">
+            <thead>
+              <tr>
+                <th>Data &amp; Hora</th>
+                <th>Pet &amp; Porte</th>
+                <th>Tutor(a)</th>
+                <th>Serviços &amp; Valor</th>
+                <th>Status</th>
+                <th>Avisar no WhatsApp</th>
+              </tr>
+            </thead>
+            <tbody id="crm-list-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           ABA 2: AGENDA & VAGAS (`config_agenda`)
+           ================================================================== -->
+      <section id="crm-panel-agenda" class="crm-panel-card crm-tab-panel" hidden>
+        <div class="crm-section-head">
+          <div>
+            <span class="eyebrow-pill">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              Regras sincronizadas com o simulador
+            </span>
+            <h2 class="heading-h2" style="margin-top: 10px;">Agenda, capacidade e bloqueios</h2>
+          </div>
+
+          <button type="button" id="crm-save-config-btn" class="btn-pill btn-pill--dark">
+            <span>Salvar alterações da agenda</span>
+            <span class="btn-pill__circle btn-pill__circle--mint" aria-hidden="true">✓</span>
+          </button>
+        </div>
+
+        <div class="crm-agenda-grid">
+          <!-- Configuração do Sinal Pix (Copia e Cola / BR Code EMV) -->
+          <div class="crm-config-box crm-config-box--full crm-config-box--pix">
+            <div class="crm-pix-config-head">
+              <div>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <h3 class="heading-h3">💠 Configuração do Sinal Pix</h3>
+                  <span id="cfg-pix-status-pill" class="crm-active-pill">Sinal Ativo · 30%</span>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--slate-sage); margin-top: 4px;">
+                  Gera automaticamente o código Pix Copia e Cola (BR Code oficial com CRC16) travando o valor exato do sinal e salva o pedido como <strong>Aguardando Sinal</strong> até o envio do comprovante.
+                </p>
+              </div>
+
+              <label class="crm-switch-label" for="cfg-pix-enabled">
+                <input type="checkbox" id="cfg-pix-enabled" class="crm-switch-input" checked />
+                <span id="cfg-pix-toggle-text">Exigir sinal via Pix</span>
+              </label>
+            </div>
+
+            <div id="cfg-pix-fields-wrap" class="crm-pix-fields-grid">
+              <div class="crm-field">
+                <label for="cfg-pix-key">Chave Pix (e-mail, CPF/CNPJ, celular ou aleatória)</label>
+                <input
+                  type="text"
+                  id="cfg-pix-key"
+                  placeholder="pix@petvilla.com.br"
+                  maxlength="140"
+                />
+              </div>
+
+              <div class="crm-field">
+                <label for="cfg-pix-name">Nome do Recebedor (sem acentos, até 25 letras)</label>
+                <input
+                  type="text"
+                  id="cfg-pix-name"
+                  placeholder="PET VILLA ESTUDIO PET"
+                  maxlength="25"
+                />
+              </div>
+
+              <div class="crm-field">
+                <label for="cfg-pix-city">Cidade (até 15 letras)</label>
+                <input
+                  type="text"
+                  id="cfg-pix-city"
+                  placeholder="BRASILIA"
+                  maxlength="15"
+                />
+              </div>
+
+              <div class="crm-field">
+                <label for="cfg-pix-percent">Porcentagem do sinal (%)</label>
+                <input
+                  type="number"
+                  id="cfg-pix-percent"
+                  min="5"
+                  max="100"
+                  step="1"
+                  value="30"
+                />
+              </div>
+            </div>
+
+            <div class="crm-pix-preview-bar">
+              <span id="cfg-pix-preview-text">
+                Simulação rápida (pacote de R$ 100,00): <strong>Sinal de 30% agora = R$ 30,00</strong> · Restante na retirada (70%) = R$ 70,00
+              </span>
+              <button type="button" id="cfg-save-pix-btn" class="crm-ghost-btn" style="border-color: var(--emerald-core); color: var(--emerald-core);">
+                Salvar configuração Pix ✓
+              </button>
+            </div>
+          </div>
+
+          <!-- Capacidade por Horário & WhatsApp -->
+          <div class="crm-config-box">
+            <div>
+              <h3 class="heading-h3">Capacidade por horário</h3>
+              <p style="font-size: 0.85rem; color: var(--slate-sage); margin-top: 4px;">
+                Quantos pets a equipe atende simultaneamente em cada faixa de horário. Quando atingir esse limite, o horário trava sozinho no site.
+              </p>
+            </div>
+
+            <div class="crm-stepper">
+              <button type="button" id="cfg-cap-minus" aria-label="Diminuir vagas">−</button>
+              <span id="cfg-cap-display">2 pets</span>
+              <button type="button" id="cfg-cap-plus" aria-label="Aumentar vagas">+</button>
+            </div>
+
+            <div style="padding-top: 10px; border-top: 1px solid var(--hairline-light); display: flex; flex-direction: column; gap: 10px;">
+              <div>
+                <h4 style="font-family: var(--font-display); font-size: 0.95rem;">🚐 Logística do Táxi Pet</h4>
+                <p style="font-size: 0.8rem; color: var(--slate-sage);">
+                  Carros/rotas por horário e quantos minutos antes do banho o motorista deve chegar na casa do tutor.
+                </p>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+                <div class="crm-stepper">
+                  <button type="button" id="cfg-taxi-cap-minus" aria-label="Diminuir carros Táxi Pet">−</button>
+                  <span id="cfg-taxi-cap-display">1 táxi/h</span>
+                  <button type="button" id="cfg-taxi-cap-plus" aria-label="Aumentar carros Táxi Pet">+</button>
+                </div>
+
+                <div class="crm-stepper">
+                  <button type="button" id="cfg-taxi-lead-minus" aria-label="Diminuir antecedência">−</button>
+                  <span id="cfg-taxi-lead-display">40 min antes</span>
+                  <button type="button" id="cfg-taxi-lead-plus" aria-label="Aumentar antecedência">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="crm-field" style="margin-top: 6px;">
+              <label for="cfg-store-whatsapp">WhatsApp oficial da loja (DDI + DDD + número)</label>
+              <input type="tel" id="cfg-store-whatsapp" placeholder="5561999999999" />
+            </div>
+          </div>
+
+          <!-- Dias de Funcionamento -->
+          <div class="crm-config-box">
+            <div>
+              <h3 class="heading-h3">Dias de funcionamento</h3>
+              <p style="font-size: 0.85rem; color: var(--slate-sage); margin-top: 4px;">
+                Toque nos dias da semana em que o estúdio recebe agendamentos online.
+              </p>
+            </div>
+
+            <div id="cfg-weekdays-wrap" class="crm-weekdays-row">
+              <button type="button" class="crm-day-toggle" data-weekday="0">Dom</button>
+              <button type="button" class="crm-day-toggle" data-weekday="1">Seg</button>
+              <button type="button" class="crm-day-toggle" data-weekday="2">Ter</button>
+              <button type="button" class="crm-day-toggle" data-weekday="3">Qua</button>
+              <button type="button" class="crm-day-toggle" data-weekday="4">Qui</button>
+              <button type="button" class="crm-day-toggle" data-weekday="5">Sex</button>
+              <button type="button" class="crm-day-toggle" data-weekday="6">Sáb</button>
+            </div>
+
+            <div>
+              <h4 style="font-family: var(--font-display); font-size: 0.95rem; margin-bottom: 8px;">Grade padrão de horários</h4>
+              <div id="cfg-slots-list" class="crm-slots-editor"></div>
+              <div class="crm-inline-add" style="margin-top: 10px;">
+                <input type="time" id="cfg-new-slot-input" value="18:00" />
+                <button type="button" id="cfg-add-slot-btn" class="crm-ghost-btn">+ Adicionar horário</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloqueio de Datas Inteiras & Horários Específicos -->
+          <div class="crm-config-box crm-config-box--full">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+              <div>
+                <h3 class="heading-h3">Bloquear data inteira (feriado / folga)</h3>
+                <p style="font-size: 0.84rem; color: var(--slate-sage); margin-top: 4px; margin-bottom: 12px;">
+                  Datas bloqueadas impedem qualquer agendamento naquele dia.
+                </p>
+
+                <div class="crm-inline-add">
+                  <input type="date" id="cfg-block-date-input" />
+                  <input type="text" id="cfg-block-reason-input" placeholder="Motivo (ex: Feriado)" maxlength="40" />
+                  <button type="button" id="cfg-add-block-date-btn" class="btn-pill btn-pill--dark" style="padding: 10px 18px;">
+                    Bloquear dia
+                  </button>
+                </div>
+
+                <div id="cfg-blocked-dates-list" class="crm-blocked-dates-list" style="margin-top: 14px;"></div>
+              </div>
+
+              <div>
+                <h3 class="heading-h3">Bloquear horários específicos de um dia</h3>
+                <p style="font-size: 0.84rem; color: var(--slate-sage); margin-top: 4px; margin-bottom: 12px;">
+                  Escolha uma data e clique nos horários abaixo para travar ou liberar faixas avulsas.
+                </p>
+
+                <div class="crm-inline-add" style="margin-bottom: 12px;">
+                  <label for="cfg-specific-date-picker" style="font-size: 0.82rem; font-weight: 700;">Data alvo:</label>
+                  <input type="date" id="cfg-specific-date-picker" />
+                </div>
+
+                <div id="cfg-specific-slots-grid" class="crm-slots-editor"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           ABA 3: CLIENTES (Histórico Automático + Alerta > 20 Dias sem Agendar)
+           ================================================================== -->
+      <section id="crm-panel-clientes" class="crm-panel-card crm-tab-panel" hidden>
+        <div class="crm-section-head">
+          <div>
+            <span class="eyebrow-pill">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              Retenção &amp; recorrência automática
+            </span>
+            <h2 class="heading-h2" style="margin-top: 10px;">Carteira de tutores e lembretes</h2>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="crm-chip is-active" data-client-filter="all">Todos os tutores</button>
+            <button type="button" class="crm-chip" data-client-filter="inactive">⏰ Sem agendar há +20 dias</button>
+          </div>
+        </div>
+
+        <div class="crm-filters-bar">
+          <div class="crm-filters-left">
+            <span id="crm-clients-summary-text" style="font-size: 0.86rem; font-weight: 600; color: var(--slate-sage);">
+              Carregando tutores...
+            </span>
+          </div>
+          <div class="crm-filters-right">
+            <input
+              type="search"
+              id="crm-client-search"
+              class="crm-search-input"
+              placeholder="Buscar tutor, pet ou telefone..."
+            />
+          </div>
+        </div>
+
+        <div id="crm-clients-grid" class="crm-clients-grid"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <div id="crm-toast" class="crm-toast" hidden></div>
+</body>
+</html>

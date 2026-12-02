@@ -1,0 +1,817 @@
+rules_version = '2';
+
+// ===============================================================
+// Pet Villa — Cloud Firestore Security Rules (Produção Hardened)
+// ===============================================================
+//
+// Assumed Data Model & Security Architecture:
+//
+// 1. Collection: /config_agenda/{configId}
+//    Canonical Document ID: 'geral' (and 'security' TOFU allowlist lock)
+//    Purpose: Public studio schedule, Táxi Pet logistics & Pix 30% deposit
+//             settings (grooming capacity, Táxi Pet vehicle capacity, pickup
+//             lead time, open weekdays, standard time slots, blocked dates/hours,
+//             store WhatsApp, and studio Pix receiver settings).
+//             Contains ZERO customer PII.
+//    Fields ('geral'):
+//      - vagasPorHorario: int (required, 1..20)
+//      - vagasTaxiPorHorario: int (required, 1..10)
+//      - antecedenciaTaxiMinutos: int (required, 15..120)
+//      - diasFuncionamento: list<int> (required, max 7 items, values 0..6)
+//      - horariosPadrao: list<string> (required, 1..24 items, HH:MM 24h format)
+//      - datasBloqueadas: list<string> (required, max 366 items)
+//      - motivosDatasBloqueadas: map (required, max 366 keys)
+//      - horariosBloqueados: map (required, max 366 keys)
+//      - whatsappLoja: string (required, max 30 chars)
+//      - sinalAtivo: bool (required)
+//      - sinalPercentual: int (required, 5..100)
+//      - chavePix: string (required, max 140 chars)
+//      - nomeRecebedorPix: string (required, max 40 chars)
+//      - cidadeRecebedorPix: string (required, max 30 chars)
+//      - atualizadoEm: string (required, ISO timestamp string, max 40 chars)
+//    Fields ('security' — First-Owner TOFU Lock):
+//      - enforceAllowlist: bool (required, must be true)
+//      - ownerUid: string (optional, 1..128 chars)
+//      - atualizadoEm: string (required, max 40 chars)
+//
+// 2. Collection: /horarios_ocupados/{slotKey}
+//    Document ID: deterministic '<YYYY-MM-DD>_<HH-MM>' (e.g. '2026-12-03_09-30')
+//    Purpose: Public anonymous slot & Táxi Pet availability ledger (Data Separation).
+//             Bidirectionally coupled with /agendamentos/{ultimoAgendamentoId} via
+//             !exists() + existsAfter() + getAfter() so unauthenticated clients
+//             can NEVER exhaust calendar slots without creating a valid appointment.
+//    Fields:
+//      - data: string (required, immutable, format YYYY-MM-DD)
+//      - horario: string (required, immutable, format HH:MM)
+//      - ocupadas: int (required, 0..20; public can only create as 1 or increment +1)
+//      - taxisOcupados: int (required, 0..20; public can only create as 0..1 or keep/+1 up to maxVagasTaxi())
+//      - ultimoAgendamentoId: string (optional for admin, required for public writes, 10..64 chars)
+//      - atualizadoEm: string (required, max 40 chars)
+//
+// 3. Collection: /agendamentos/{agendamentoId}
+//    Document ID: auto-generated Firestore ID
+//    Purpose: Customer appointments, Táxi Pet logistics, Pix deposit tracking &
+//             Mini-CRM records containing Tutor PII and home pickup addresses.
+//             Strictly readable/editable/deletable ONLY by authenticated Admin.
+//             Public creation enforces official service catalog prices per porte,
+//             exact valorTotal sum, configured Pix deposit math & EMV BR Code
+//             integrity, and bidirectional atomic coupling with /horarios_ocupados.
+//    Fields:
+//      - protocolo: string (required, immutable, 4..24 chars, e.g. 'PV-9041')
+//      - status: string (required, 'Aguardando Sinal' | 'Agendado' | 'Em Atendimento' | 'Concluído' | 'Cancelado')
+//      - data: string (required, format YYYY-MM-DD)
+//      - horario: string (required, format HH:MM)
+//      - slotKey: string (required, matches data + '_' + horario.replace(':', '-'))
+//      - porte: string (required, 'P' | 'M' | 'G')
+//      - porteLabel: string (required, 'Pequeno' | 'Médio' | 'Grande')
+//      - servicos: list<map> (required, 1..10 items; 1..6 unique official catalog items on public create)
+//      - servicosResumo: string (required, 2..300 chars)
+//      - valorTotal: number (required, > 0..5000; exact catalog sum on public create)
+//      - duracaoMinutos: number (required, 0..600)
+//      - petNome: string (required, 1..60 chars)
+//      - petObs: string (required, 0..240 chars)
+//      - tutorNome: string (required, 2..80 chars)
+//      - tutorWhatsapp: string (required, 10..20 digits)
+//      - temTaxiPet: bool (required)
+//      - horarioBusca: string (required; HH:MM when temTaxiPet == true, '' when false)
+//      - enderecoTaxi: string (required; 6..240 chars when temTaxiPet == true, '' when false)
+//      - referenciaTaxi: string (required; 0..160 chars when temTaxiPet == true, '' when false)
+//      - requerSinal: bool (required)
+//      - sinalPercentual: int (required; 5..100 when requerSinal == true, 0 when false)
+//      - valorSinal: number (required; > 0..5000 when requerSinal == true, 0 when false)
+//      - valorRestante: number (required, 0..5000)
+//      - pixCopiaECola: string (required; valid Pix BR Code 20..512 chars when requerSinal == true, '' when false)
+//      - criadoEm: string (required, immutable, max 40 chars)
+//      - atualizadoEm: string (required, max 40 chars)
+//
+// 4. Collection: /admins/{adminUid} (First-Owner TOFU + UID Allowlist)
+//    Document ID: Firebase Auth UID of authorized studio admin
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Admin Authorization:
+    // 1. Requires non-anonymous Firebase Auth identity.
+    // 2. Grants access to Custom Claim admins (`token.admin == true`) or UIDs in `/admins/{uid}`.
+    // 3. Before `/config_agenda/security` is initialized (first studio owner login),
+    //    allows ONLY Email/Password (`sign_in_provider == 'password'`) so the first
+    //    authenticated studio owner can atomically lock `/admins/{uid}` + `/config_agenda/security`.
+    function isAdmin() {
+      return isAuthenticated() &&
+             request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+             (
+               (('admin' in request.auth.token) && request.auth.token.admin == true) ||
+               exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+               (
+                 !exists(/databases/$(database)/documents/config_agenda/security) &&
+                 request.auth.token.firebase.sign_in_provider == 'password'
+               )
+             );
+    }
+
+    function isStrictAllowlistedAdmin() {
+      return isAuthenticated() &&
+             request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+             (
+               (('admin' in request.auth.token) && request.auth.token.admin == true) ||
+               exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+             );
+    }
+
+    // ===============================================================
+    // Schedule, Grooming, Táxi Pet & Pix Helpers (/config_agenda/geral)
+    // ===============================================================
+
+    function isValidTime24h(timeStr) {
+      return timeStr is string &&
+             timeStr.matches('^([01]\\d|2[0-3]):[0-5]\\d$');
+    }
+
+    function buildExpectedSlotKey(dataStr, horarioStr) {
+      return dataStr + '_' + horarioStr.replace(':', '-');
+    }
+
+    function maxVagas() {
+      return (exists(/databases/$(database)/documents/config_agenda/geral) &&
+              ('vagasPorHorario' in get(/databases/$(database)/documents/config_agenda/geral).data) &&
+              (get(/databases/$(database)/documents/config_agenda/geral).data.vagasPorHorario is number))
+        ? get(/databases/$(database)/documents/config_agenda/geral).data.vagasPorHorario
+        : 2;
+    }
+
+    function maxVagasTaxi() {
+      return (exists(/databases/$(database)/documents/config_agenda/geral) &&
+              ('vagasTaxiPorHorario' in get(/databases/$(database)/documents/config_agenda/geral).data) &&
+              (get(/databases/$(database)/documents/config_agenda/geral).data.vagasTaxiPorHorario is number))
+        ? get(/databases/$(database)/documents/config_agenda/geral).data.vagasTaxiPorHorario
+        : 1;
+    }
+
+    function isSinalRequiredInConfig() {
+      return (exists(/databases/$(database)/documents/config_agenda/geral) &&
+              ('sinalAtivo' in get(/databases/$(database)/documents/config_agenda/geral).data) &&
+              (get(/databases/$(database)/documents/config_agenda/geral).data.sinalAtivo is bool))
+        ? get(/databases/$(database)/documents/config_agenda/geral).data.sinalAtivo
+        : true;
+    }
+
+    function configuredSinalPercentual() {
+      return (exists(/databases/$(database)/documents/config_agenda/geral) &&
+              ('sinalPercentual' in get(/databases/$(database)/documents/config_agenda/geral).data) &&
+              (get(/databases/$(database)/documents/config_agenda/geral).data.sinalPercentual is int))
+        ? get(/databases/$(database)/documents/config_agenda/geral).data.sinalPercentual
+        : 30;
+    }
+
+    function prevTaxisOcupados(slotData) {
+      return (('taxisOcupados' in slotData) && (slotData.taxisOcupados is int))
+        ? slotData.taxisOcupados
+        : 0;
+    }
+
+    function isSlotOpenInConfig(dataStr, horarioStr) {
+      return !exists(/databases/$(database)/documents/config_agenda/geral)
+        ? (horarioStr in ['08:30', '09:30', '10:30', '11:30', '14:00', '15:00', '16:00', '17:00'])
+        : isSlotAllowedByConfigData(
+            get(/databases/$(database)/documents/config_agenda/geral).data,
+            dataStr,
+            horarioStr
+          );
+    }
+
+    function isSlotAllowedByConfigData(cfg, dataStr, horarioStr) {
+      return !(('datasBloqueadas' in cfg) && (cfg.datasBloqueadas is list) && (dataStr in cfg.datasBloqueadas)) &&
+             !(('horariosBloqueados' in cfg) &&
+               (cfg.horariosBloqueados is map) &&
+               (dataStr in cfg.horariosBloqueados) &&
+               (cfg.horariosBloqueados[dataStr] is list) &&
+               (horarioStr in cfg.horariosBloqueados[dataStr])) &&
+             (!(('horariosPadrao' in cfg) && (cfg.horariosPadrao is list) && (cfg.horariosPadrao.size() > 0)) ||
+              (horarioStr in cfg.horariosPadrao));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on BOTH create and update)
+    // ===============================================================
+
+    function isValidWeekday(day) {
+      return day is int && day >= 0 && day <= 6;
+    }
+
+    function areValidDiasFuncionamento(days) {
+      return days is list &&
+             days.size() <= 7 &&
+             (days.size() < 1 || isValidWeekday(days[0])) &&
+             (days.size() < 2 || isValidWeekday(days[1])) &&
+             (days.size() < 3 || isValidWeekday(days[2])) &&
+             (days.size() < 4 || isValidWeekday(days[3])) &&
+             (days.size() < 5 || isValidWeekday(days[4])) &&
+             (days.size() < 6 || isValidWeekday(days[5])) &&
+             (days.size() < 7 || isValidWeekday(days[6]));
+    }
+
+    function areValidHorariosPadrao(slots) {
+      return slots is list &&
+             slots.size() >= 1 &&
+             slots.size() <= 24 &&
+             isValidTime24h(slots[0]) &&
+             (slots.size() < 2 || isValidTime24h(slots[1])) &&
+             (slots.size() < 3 || isValidTime24h(slots[2])) &&
+             (slots.size() < 4 || isValidTime24h(slots[3])) &&
+             (slots.size() < 5 || isValidTime24h(slots[4])) &&
+             (slots.size() < 6 || isValidTime24h(slots[5])) &&
+             (slots.size() < 7 || isValidTime24h(slots[6])) &&
+             (slots.size() < 8 || isValidTime24h(slots[7])) &&
+             (slots.size() < 9 || isValidTime24h(slots[8])) &&
+             (slots.size() < 10 || isValidTime24h(slots[9])) &&
+             (slots.size() < 11 || isValidTime24h(slots[10])) &&
+             (slots.size() < 12 || isValidTime24h(slots[11])) &&
+             (slots.size() < 13 || isValidTime24h(slots[12])) &&
+             (slots.size() < 14 || isValidTime24h(slots[13])) &&
+             (slots.size() < 15 || isValidTime24h(slots[14])) &&
+             (slots.size() < 16 || isValidTime24h(slots[15])) &&
+             (slots.size() < 17 || isValidTime24h(slots[16])) &&
+             (slots.size() < 18 || isValidTime24h(slots[17])) &&
+             (slots.size() < 19 || isValidTime24h(slots[18])) &&
+             (slots.size() < 20 || isValidTime24h(slots[19])) &&
+             (slots.size() < 21 || isValidTime24h(slots[20])) &&
+             (slots.size() < 22 || isValidTime24h(slots[21])) &&
+             (slots.size() < 23 || isValidTime24h(slots[22])) &&
+             (slots.size() < 24 || isValidTime24h(slots[23]));
+    }
+
+    function isValidConfigAgendaGeral(data) {
+      let allowedFields = [
+        'vagasPorHorario',
+        'vagasTaxiPorHorario',
+        'antecedenciaTaxiMinutos',
+        'diasFuncionamento',
+        'horariosPadrao',
+        'datasBloqueadas',
+        'motivosDatasBloqueadas',
+        'horariosBloqueados',
+        'whatsappLoja',
+        'sinalAtivo',
+        'sinalPercentual',
+        'chavePix',
+        'nomeRecebedorPix',
+        'cidadeRecebedorPix',
+        'atualizadoEm'
+      ];
+      return hasRequiredFields(allowedFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             data.vagasPorHorario is int &&
+             data.vagasPorHorario >= 1 &&
+             data.vagasPorHorario <= 20 &&
+             data.vagasTaxiPorHorario is int &&
+             data.vagasTaxiPorHorario >= 1 &&
+             data.vagasTaxiPorHorario <= 10 &&
+             data.antecedenciaTaxiMinutos is int &&
+             data.antecedenciaTaxiMinutos >= 15 &&
+             data.antecedenciaTaxiMinutos <= 120 &&
+             areValidDiasFuncionamento(data.diasFuncionamento) &&
+             areValidHorariosPadrao(data.horariosPadrao) &&
+             data.datasBloqueadas is list &&
+             data.datasBloqueadas.size() <= 366 &&
+             data.motivosDatasBloqueadas is map &&
+             data.motivosDatasBloqueadas.size() <= 366 &&
+             data.horariosBloqueados is map &&
+             data.horariosBloqueados.size() <= 366 &&
+             data.whatsappLoja is string &&
+             data.whatsappLoja.size() <= 30 &&
+             data.sinalAtivo is bool &&
+             data.sinalPercentual is int &&
+             data.sinalPercentual >= 5 &&
+             data.sinalPercentual <= 100 &&
+             data.chavePix is string &&
+             data.chavePix.size() <= 140 &&
+             data.nomeRecebedorPix is string &&
+             data.nomeRecebedorPix.size() <= 40 &&
+             data.cidadeRecebedorPix is string &&
+             data.cidadeRecebedorPix.size() <= 30 &&
+             data.atualizadoEm is string &&
+             data.atualizadoEm.size() <= 40;
+    }
+
+    function isValidSecurityLockConfig(data) {
+      return hasRequiredFields(['enforceAllowlist', 'atualizadoEm']) &&
+             hasOnlyAllowedFields(['enforceAllowlist', 'ownerUid', 'atualizadoEm']) &&
+             data.enforceAllowlist is bool &&
+             data.enforceAllowlist == true &&
+             (!('ownerUid' in data) ||
+              (data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128)) &&
+             data.atualizadoEm is string &&
+             data.atualizadoEm.size() <= 40;
+    }
+
+    function isValidHorariosOcupados(slotKey, data) {
+      let requiredFields = ['data', 'horario', 'ocupadas', 'taxisOcupados', 'atualizadoEm'];
+      let allowedFields = ['data', 'horario', 'ocupadas', 'taxisOcupados', 'ultimoAgendamentoId', 'atualizadoEm'];
+      return hasRequiredFields(requiredFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             data.data is string &&
+             data.data.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             isValidTime24h(data.horario) &&
+             slotKey == buildExpectedSlotKey(data.data, data.horario) &&
+             data.ocupadas is int &&
+             data.ocupadas >= 0 &&
+             data.ocupadas <= 20 &&
+             data.taxisOcupados is int &&
+             data.taxisOcupados >= 0 &&
+             data.taxisOcupados <= 20 &&
+             (!('ultimoAgendamentoId' in data) ||
+              (data.ultimoAgendamentoId is string &&
+               data.ultimoAgendamentoId.size() >= 1 &&
+               data.ultimoAgendamentoId.size() <= 64)) &&
+             data.atualizadoEm is string &&
+             data.atualizadoEm.size() <= 40;
+    }
+
+    // Bidirectional anti-DoS coupling on /horarios_ocupados/{slotKey}:
+    // Proves that a brand-new appointment document in /agendamentos/{ultimoAgendamentoId}
+    // is being created in the SAME atomic transaction for this exact slotKey and taxi delta.
+    function isCoupledWithNewPublicAppointment(slotKey, prevTaxi, nextTaxi) {
+      return ('ultimoAgendamentoId' in request.resource.data) &&
+             request.resource.data.ultimoAgendamentoId is string &&
+             request.resource.data.ultimoAgendamentoId.size() >= 10 &&
+             request.resource.data.ultimoAgendamentoId.size() <= 64 &&
+             request.resource.data.ultimoAgendamentoId.matches('^[A-Za-z0-9_-]{10,64}$') &&
+             !exists(/databases/$(database)/documents/agendamentos/$(request.resource.data.ultimoAgendamentoId)) &&
+             existsAfter(/databases/$(database)/documents/agendamentos/$(request.resource.data.ultimoAgendamentoId)) &&
+             getAfter(/databases/$(database)/documents/agendamentos/$(request.resource.data.ultimoAgendamentoId)).data.slotKey == slotKey &&
+             nextTaxi == prevTaxi + (
+               getAfter(/databases/$(database)/documents/agendamentos/$(request.resource.data.ultimoAgendamentoId)).data.temTaxiPet
+                 ? 1
+                 : 0
+             );
+    }
+
+    function isValidServicoItem(item) {
+      return item is map &&
+             item.keys().hasAll(['id', 'titulo', 'preco']) &&
+             item.keys().hasOnly(['id', 'titulo', 'preco']) &&
+             item.id is string &&
+             item.id.size() >= 1 &&
+             item.id.size() <= 50 &&
+             item.titulo is string &&
+             item.titulo.size() >= 1 &&
+             item.titulo.size() <= 100 &&
+             item.preco is number &&
+             item.preco >= 0 &&
+             item.preco <= 5000;
+    }
+
+    function areValidServicos(list) {
+      return list is list &&
+             list.size() >= 1 &&
+             list.size() <= 10 &&
+             isValidServicoItem(list[0]) &&
+             (list.size() < 2 || isValidServicoItem(list[1])) &&
+             (list.size() < 3 || isValidServicoItem(list[2])) &&
+             (list.size() < 4 || isValidServicoItem(list[3])) &&
+             (list.size() < 5 || isValidServicoItem(list[4])) &&
+             (list.size() < 6 || isValidServicoItem(list[5])) &&
+             (list.size() < 7 || isValidServicoItem(list[6])) &&
+             (list.size() < 8 || isValidServicoItem(list[7])) &&
+             (list.size() < 9 || isValidServicoItem(list[8])) &&
+             (list.size() < 10 || isValidServicoItem(list[9]));
+    }
+
+    function serviceListHasTaxi(list) {
+      return (list.size() >= 1 && list[0].id == 'taxi-pet') ||
+             (list.size() >= 2 && list[1].id == 'taxi-pet') ||
+             (list.size() >= 3 && list[2].id == 'taxi-pet') ||
+             (list.size() >= 4 && list[3].id == 'taxi-pet') ||
+             (list.size() >= 5 && list[4].id == 'taxi-pet') ||
+             (list.size() >= 6 && list[5].id == 'taxi-pet') ||
+             (list.size() >= 7 && list[6].id == 'taxi-pet') ||
+             (list.size() >= 8 && list[7].id == 'taxi-pet') ||
+             (list.size() >= 9 && list[8].id == 'taxi-pet') ||
+             (list.size() >= 10 && list[9].id == 'taxi-pet');
+    }
+
+    function isValidTaxiFields(data) {
+      return data.temTaxiPet is bool &&
+             (!serviceListHasTaxi(data.servicos) || data.temTaxiPet == true) &&
+             data.horarioBusca is string &&
+             data.enderecoTaxi is string &&
+             data.referenciaTaxi is string &&
+             (
+               (
+                 data.temTaxiPet == true &&
+                 isValidTime24h(data.horarioBusca) &&
+                 data.enderecoTaxi.size() >= 6 &&
+                 data.enderecoTaxi.size() <= 240 &&
+                 data.referenciaTaxi.size() <= 160
+               ) ||
+               (
+                 data.temTaxiPet == false &&
+                 data.horarioBusca.size() == 0 &&
+                 data.enderecoTaxi.size() == 0 &&
+                 data.referenciaTaxi.size() == 0
+               )
+             );
+    }
+
+    function isValidPixFields(data) {
+      return data.requerSinal is bool &&
+             data.sinalPercentual is int &&
+             data.sinalPercentual >= 0 &&
+             data.sinalPercentual <= 100 &&
+             data.valorSinal is number &&
+             data.valorSinal >= 0 &&
+             data.valorSinal <= 5000 &&
+             data.valorRestante is number &&
+             data.valorRestante >= 0 &&
+             data.valorRestante <= 5000 &&
+             data.pixCopiaECola is string &&
+             data.pixCopiaECola.size() <= 512 &&
+             (
+               (
+                 data.requerSinal == true &&
+                 data.sinalPercentual >= 5 &&
+                 data.sinalPercentual <= 100 &&
+                 data.valorSinal > 0 &&
+                 data.pixCopiaECola.size() >= 20
+               ) ||
+               (
+                 data.requerSinal == false &&
+                 data.sinalPercentual == 0 &&
+                 data.valorSinal == 0 &&
+                 data.pixCopiaECola.size() == 0
+               )
+             );
+    }
+
+    function isValidAgendamento(data) {
+      let allowedFields = [
+        'protocolo',
+        'status',
+        'data',
+        'horario',
+        'slotKey',
+        'porte',
+        'porteLabel',
+        'servicos',
+        'servicosResumo',
+        'valorTotal',
+        'duracaoMinutos',
+        'petNome',
+        'petObs',
+        'tutorNome',
+        'tutorWhatsapp',
+        'temTaxiPet',
+        'horarioBusca',
+        'enderecoTaxi',
+        'referenciaTaxi',
+        'requerSinal',
+        'sinalPercentual',
+        'valorSinal',
+        'valorRestante',
+        'pixCopiaECola',
+        'criadoEm',
+        'atualizadoEm'
+      ];
+      return hasRequiredFields(allowedFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             data.protocolo is string &&
+             data.protocolo.size() >= 4 &&
+             data.protocolo.size() <= 24 &&
+             data.status in ['Aguardando Sinal', 'Agendado', 'Em Atendimento', 'Concluído', 'Cancelado'] &&
+             data.data is string &&
+             data.data.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             isValidTime24h(data.horario) &&
+             data.slotKey == buildExpectedSlotKey(data.data, data.horario) &&
+             data.porte in ['P', 'M', 'G'] &&
+             data.porteLabel in ['Pequeno', 'Médio', 'Grande'] &&
+             areValidServicos(data.servicos) &&
+             data.servicosResumo is string &&
+             data.servicosResumo.size() >= 2 &&
+             data.servicosResumo.size() <= 300 &&
+             data.valorTotal is number &&
+             data.valorTotal > 0 &&
+             data.valorTotal <= 5000 &&
+             data.duracaoMinutos is number &&
+             data.duracaoMinutos >= 0 &&
+             data.duracaoMinutos <= 600 &&
+             data.petNome is string &&
+             data.petNome.size() >= 1 &&
+             data.petNome.size() <= 60 &&
+             data.petObs is string &&
+             data.petObs.size() <= 240 &&
+             data.tutorNome is string &&
+             data.tutorNome.size() >= 2 &&
+             data.tutorNome.size() <= 80 &&
+             data.tutorWhatsapp is string &&
+             data.tutorWhatsapp.matches('^\\d{10,20}$') &&
+             isValidTaxiFields(data) &&
+             isValidPixFields(data) &&
+             data.criadoEm is string &&
+             data.criadoEm.size() <= 40 &&
+             data.atualizadoEm is string &&
+             data.atualizadoEm.size() <= 40;
+    }
+
+    // ===============================================================
+    // Strict Public Catalog, Pricing & Pix Integrity Validators
+    // ===============================================================
+
+    function isValidCatalogServicoForPorte(item, porte) {
+      return (item.id == 'banho' &&
+              item.titulo == 'Banho Completo' &&
+              item.preco == (porte == 'P' ? 65 : (porte == 'M' ? 85 : 115))) ||
+             (item.id == 'tosa-higienica' &&
+              item.titulo == 'Tosa Higiênica' &&
+              item.preco == (porte == 'P' ? 30 : (porte == 'M' ? 40 : 50))) ||
+             (item.id == 'tosa-tesoura' &&
+              item.titulo == 'Tosa na Tesoura' &&
+              item.preco == (porte == 'P' ? 85 : (porte == 'M' ? 110 : 145))) ||
+             (item.id == 'hidratacao' &&
+              item.titulo == 'Hidratação de Pelagem' &&
+              item.preco == (porte == 'P' ? 35 : (porte == 'M' ? 45 : 60))) ||
+             (item.id == 'desembolo' &&
+              item.titulo == 'Desembolo Cuidadoso' &&
+              item.preco == (porte == 'P' ? 35 : (porte == 'M' ? 50 : 70))) ||
+             (item.id == 'taxi-pet' &&
+              item.titulo == 'Táxi Pet (Busca e Entrega)' &&
+              item.preco == (porte == 'P' ? 25 : (porte == 'M' ? 30 : 35)));
+    }
+
+    function areValidPublicCatalogServicos(list, porte) {
+      return list.size() >= 1 &&
+             list.size() <= 6 &&
+             isValidCatalogServicoForPorte(list[0], porte) &&
+             (list.size() < 2 || isValidCatalogServicoForPorte(list[1], porte)) &&
+             (list.size() < 3 || isValidCatalogServicoForPorte(list[2], porte)) &&
+             (list.size() < 4 || isValidCatalogServicoForPorte(list[3], porte)) &&
+             (list.size() < 5 || isValidCatalogServicoForPorte(list[4], porte)) &&
+             (list.size() < 6 || isValidCatalogServicoForPorte(list[5], porte));
+    }
+
+    function hasUniqueServiceIds6(list) {
+      return (list.size() < 2 || list[0].id != list[1].id) &&
+             (list.size() < 3 || (list[0].id != list[2].id && list[1].id != list[2].id)) &&
+             (list.size() < 4 || (list[0].id != list[3].id && list[1].id != list[3].id && list[2].id != list[3].id)) &&
+             (list.size() < 5 || (list[0].id != list[4].id && list[1].id != list[4].id && list[2].id != list[4].id && list[3].id != list[4].id)) &&
+             (list.size() < 6 || (list[0].id != list[5].id && list[1].id != list[5].id && list[2].id != list[5].id && list[3].id != list[5].id && list[4].id != list[5].id));
+    }
+
+    function sumServicosPrices6(list) {
+      return list[0].preco +
+             (list.size() > 1 ? list[1].preco : 0) +
+             (list.size() > 2 ? list[2].preco : 0) +
+             (list.size() > 3 ? list[3].preco : 0) +
+             (list.size() > 4 ? list[4].preco : 0) +
+             (list.size() > 5 ? list[5].preco : 0);
+    }
+
+    function isValidPublicPixCalculation(data) {
+      let splitDiff = data.valorSinal + data.valorRestante - data.valorTotal;
+      let pctDiff = data.valorSinal * 100 - data.valorTotal * data.sinalPercentual;
+      return isSinalRequiredInConfig()
+        ? (
+            data.status == 'Aguardando Sinal' &&
+            data.requerSinal == true &&
+            data.sinalPercentual == configuredSinalPercentual() &&
+            splitDiff >= -0.01 &&
+            splitDiff <= 0.01 &&
+            pctDiff >= -1.5 &&
+            pctDiff <= 1.5 &&
+            data.pixCopiaECola.matches('^000201.*br\\.gov\\.bcb\\.pix.*6304[0-9A-F]{4}$')
+          )
+        : (
+            data.status == 'Agendado' &&
+            data.requerSinal == false &&
+            data.sinalPercentual == 0 &&
+            data.valorSinal == 0 &&
+            data.valorRestante == data.valorTotal &&
+            data.pixCopiaECola.size() == 0
+          );
+    }
+
+    function isValidPublicAgendamentoCreate(data) {
+      return (
+               (data.porte == 'P' && data.porteLabel == 'Pequeno') ||
+               (data.porte == 'M' && data.porteLabel == 'Médio') ||
+               (data.porte == 'G' && data.porteLabel == 'Grande')
+             ) &&
+             areValidPublicCatalogServicos(data.servicos, data.porte) &&
+             hasUniqueServiceIds6(data.servicos) &&
+             !(data.servicos.size() == 1 && data.servicos[0].id == 'taxi-pet') &&
+             data.temTaxiPet == serviceListHasTaxi(data.servicos) &&
+             data.valorTotal == sumServicosPrices6(data.servicos) &&
+             isValidPublicPixCalculation(data);
+    }
+
+    // Verifies that creating a public appointment is atomically coupled with a +1
+    // increment on `ocupadas`, conditional +1 increment on `taxisOcupados`, AND
+    // matching `ultimoAgendamentoId` inside `/horarios_ocupados/{slotKey}`.
+    function isAtomicallyCoupledWithSlotIncrement(agendamentoId, slotKey, temTaxiPet) {
+      let expectedTaxiDelta = temTaxiPet ? 1 : 0;
+      return existsAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)) &&
+             ('ultimoAgendamentoId' in getAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data) &&
+             getAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data.ultimoAgendamentoId == agendamentoId &&
+             (
+               (
+                 !exists(/databases/$(database)/documents/horarios_ocupados/$(slotKey)) &&
+                 getAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data.ocupadas == 1 &&
+                 getAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data.taxisOcupados == expectedTaxiDelta
+               ) ||
+               (
+                 exists(/databases/$(database)/documents/horarios_ocupados/$(slotKey)) &&
+                 getAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data.ocupadas ==
+                   get(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data.ocupadas + 1 &&
+                 getAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data.taxisOcupados ==
+                   prevTaxisOcupados(get(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data) + expectedTaxiDelta
+               )
+             ) &&
+             getAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data.ocupadas <= maxVagas() &&
+             (!temTaxiPet || getAfter(/databases/$(database)/documents/horarios_ocupados/$(slotKey)).data.taxisOcupados <= maxVagasTaxi());
+    }
+
+    function isValidAdminDoc(adminUid, data) {
+      return hasRequiredFields(['uid', 'criadoEm']) &&
+             hasOnlyAllowedFields(['uid', 'email', 'role', 'criadoEm', 'atualizadoEm']) &&
+             data.uid is string &&
+             data.uid == adminUid &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('role' in data) || (data.role in ['owner', 'admin'])) &&
+             data.criadoEm is string &&
+             data.criadoEm.size() <= 40 &&
+             (!('atualizadoEm' in data) || (data.atualizadoEm is string && data.atualizadoEm.size() <= 40));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Studio Schedule, Táxi Pet & Pix Deposit Configuration (Least-Privilege Read, Admin Write)
+    match /config_agenda/{configId} {
+      allow get: if configId == 'geral' || isAuthenticated();
+      allow list: if isAdmin();
+
+      allow create: if (configId == 'geral' &&
+                        isAdmin() &&
+                        isValidConfigAgendaGeral(request.resource.data)) ||
+                       (configId == 'security' &&
+                        isValidSecurityLockConfig(request.resource.data) &&
+                        (
+                          isStrictAllowlistedAdmin() ||
+                          (
+                            !exists(/databases/$(database)/documents/config_agenda/security) &&
+                            isAdmin() &&
+                            existsAfter(/databases/$(database)/documents/admins/$(request.auth.uid))
+                          )
+                        ));
+
+      allow update: if (configId == 'geral' &&
+                        isAdmin() &&
+                        isValidConfigAgendaGeral(request.resource.data)) ||
+                       (configId == 'security' &&
+                        isStrictAllowlistedAdmin() &&
+                        isValidSecurityLockConfig(request.resource.data));
+
+      allow delete: if (configId == 'geral' && isAdmin()) ||
+                       (configId == 'security' && isStrictAllowlistedAdmin());
+    }
+
+    // 2. Anonymous Slot & Táxi Pet Occupancy Ledger — ZERO Customer PII
+    match /horarios_ocupados/{slotKey} {
+      allow get, list: if true;
+
+      allow create: if isValidHorariosOcupados(slotKey, request.resource.data) &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.resource.data.ocupadas == 1 &&
+                           request.resource.data.ocupadas <= maxVagas() &&
+                           (
+                             request.resource.data.taxisOcupados == 0 ||
+                             (
+                               request.resource.data.taxisOcupados == 1 &&
+                               request.resource.data.taxisOcupados <= maxVagasTaxi()
+                             )
+                           ) &&
+                           isSlotOpenInConfig(request.resource.data.data, request.resource.data.horario) &&
+                           isCoupledWithNewPublicAppointment(slotKey, 0, request.resource.data.taxisOcupados)
+                         )
+                       );
+
+      allow update: if isValidHorariosOcupados(slotKey, request.resource.data) &&
+                       request.resource.data.data == resource.data.data &&
+                       request.resource.data.horario == resource.data.horario &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.resource.data.ocupadas == resource.data.ocupadas + 1 &&
+                           request.resource.data.ocupadas <= maxVagas() &&
+                           (
+                             request.resource.data.taxisOcupados == prevTaxisOcupados(resource.data) ||
+                             (
+                               request.resource.data.taxisOcupados == prevTaxisOcupados(resource.data) + 1 &&
+                               request.resource.data.taxisOcupados <= maxVagasTaxi()
+                             )
+                           ) &&
+                           isSlotOpenInConfig(request.resource.data.data, request.resource.data.horario) &&
+                           isCoupledWithNewPublicAppointment(
+                             slotKey,
+                             prevTaxisOcupados(resource.data),
+                             request.resource.data.taxisOcupados
+                           )
+                         )
+                       );
+
+      allow delete: if isAdmin();
+    }
+
+    // 3. Customer Appointments, Táxi Pet Addresses, Pix Deposit & Mini-CRM (Tutor PII Protected — Admin Read Only)
+    match /agendamentos/{agendamentoId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidAgendamento(request.resource.data) &&
+                       (
+                         isAdmin() ||
+                         (
+                           isValidPublicAgendamentoCreate(request.resource.data) &&
+                           isSlotOpenInConfig(request.resource.data.data, request.resource.data.horario) &&
+                           isAtomicallyCoupledWithSlotIncrement(
+                             agendamentoId,
+                             request.resource.data.slotKey,
+                             request.resource.data.temTaxiPet
+                           )
+                         )
+                       );
+
+      allow update: if isAdmin() &&
+                       isValidAgendamento(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['protocolo', 'criadoEm']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 4. First-Owner TOFU & Admin Allowlist Collection (/admins/{adminUid})
+    match /admins/{adminUid} {
+      allow get: if isOwner(adminUid) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidAdminDoc(adminUid, request.resource.data) &&
+                       uidUnchanged() &&
+                       (
+                         isStrictAllowlistedAdmin() ||
+                         (
+                           !exists(/databases/$(database)/documents/config_agenda/security) &&
+                           isOwner(adminUid) &&
+                           isAdmin()
+                         )
+                       );
+
+      allow update: if isStrictAllowlistedAdmin() &&
+                       uidNotModified() &&
+                       isValidAdminDoc(adminUid, request.resource.data) &&
+                       areImmutableFieldsUnchanged(['uid', 'criadoEm']);
+
+      allow delete: if isStrictAllowlistedAdmin();
+    }
+
+    // 5. Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

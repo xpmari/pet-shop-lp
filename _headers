@@ -1,21 +1,41 @@
-# Políticas de Cache e Cabeçalhos de Performance (Cloudflare Pages / Netlify)
+# Políticas de Segurança HTTP e Cache (Cloudflare Pages / Netlify)
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.gstatic.com https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self'; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com https://api.web3forms.com; frame-src https://*.firebaseapp.com https://apis.google.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
 
 /
   Cache-Control: public, max-age=0, must-revalidate
-  X-Content-Type-Options: nosniff
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
-  X-Content-Type-Options: nosniff
+
+/admin
+  Cache-Control: no-store, max-age=0
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/admin.html
+  Cache-Control: no-store, max-age=0
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/firebase-config.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/booking-flow.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/admin.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/app.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/styles.css
+  Cache-Control: public, max-age=0, must-revalidate
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
-  X-Content-Type-Options: nosniff
-
-/*.css
-  Cache-Control: public, max-age=31536000, immutable
-  X-Content-Type-Options: nosniff
-
-/*.js
-  Cache-Control: public, max-age=31536000, immutable
-  X-Content-Type-Options: nosniff
